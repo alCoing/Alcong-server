@@ -5,12 +5,10 @@ import {
   WebSocketGateway,
 } from '@nestjs/websockets';
 import { IsBoolean } from 'class-validator';
-import { AppException } from '../../common/errors/app.exception';
-import { ErrorCode } from '../../common/errors/error-code';
-import { findCoupleContext } from '../../common/guards/couple-member.guard';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PresenceService } from './presence.service';
 import type { AppSocket } from './realtime.gateway';
+import { requireSocketCouple } from './socket-couple';
 import { validatePayload, WsAck, wsAck } from './ws-ack';
 
 export class TopicCanvasPayload {
@@ -30,8 +28,7 @@ export class PresenceGateway {
   topicCanvas(@ConnectedSocket() socket: AppSocket, @MessageBody() body: unknown): Promise<WsAck> {
     return wsAck(async () => {
       const { inCanvas } = await validatePayload(TopicCanvasPayload, body);
-      const couple = await findCoupleContext(this.prisma, socket.data.user.userId);
-      if (!couple) throw new AppException(ErrorCode.COUPLE_NOT_FOUND);
+      const couple = await requireSocketCouple(this.prisma, socket.data.user.userId);
       await this.presence.setTopicCanvas(couple, socket.id, inCanvas);
     });
   }

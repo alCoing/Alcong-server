@@ -53,6 +53,25 @@ enum TopicType {
   HALF_SPLIT
 }
 
+enum MessageType {
+  TEXT
+  PHOTO
+  DRAWING
+  STICKER
+}
+
+/// 알콩 스티커 8종 (이미지는 앱 내장, 서버는 코드만)
+enum Sticker {
+  LOVE_YOU
+  MISS_YOU
+  HUG
+  ATE_YET
+  GOOD_NIGHT
+  SORRY
+  HOORAY
+  POKE
+}
+
 /// 오늘 기분 (명세 §4.12)
 enum Mood {
   GOOD
@@ -83,6 +102,7 @@ model User {
   memberships      CoupleMember[]
   drawings         Drawing[]
   moods            MoodEntry[]
+  messages         Message[]
 }
 
 model AuthIdentity {
@@ -171,6 +191,7 @@ model Couple {
   xpEvents       XpEvent[]
   roomItems      CoupleRoomItem[]
   topics         CoupleTopic[]
+  messages       Message[]
 
   @@index([status, purgeAfter])
 }
@@ -332,4 +353,37 @@ model MoodEntry {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, localDate])
+}
+
+/// 커플 채팅 메시지. (senderId, clientMessageId) 유니크로 재전송 멱등
+model Message {
+  id              String            @id @default(uuid())
+  /// 전체 순서(같은 시각 메시지 정렬, 읽음 위치 비교)
+  seq             Int               @unique @default(autoincrement())
+  coupleId        String
+  senderId        String
+  clientMessageId String
+  type            MessageType
+  text            String?
+  photoKey        String?
+  drawingId       String?
+  sticker         Sticker?
+  createdAt       DateTime          @default(now())
+  couple          Couple            @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  sender          User              @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  reactions       MessageReaction[]
+
+  @@unique([senderId, clientMessageId])
+  @@index([coupleId, seq])
+}
+
+/// 메시지 반응(선택 기능, 스키마만)
+model MessageReaction {
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
 }

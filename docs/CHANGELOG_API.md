@@ -38,6 +38,18 @@
 - 소켓 `drawing:received` (상대에게, 그림 메타).
 - 푸시 data: `{ type, deeplink, ...ids }` (예: `drawingId`). 연결·해제·탈퇴 푸시(`COUPLE_CONNECTED`, `COUPLE_DISCONNECTED`, `PARTNER_DELETED`) 추가.
 
+## M6 실시간 — 채팅
+
+- `POST /v1/chat/messages` 추가: `{ clientMessageId, type, text?, photoKey?, drawingId?, sticker? }` → 메시지. 같은 `clientMessageId` 는 기존 메시지 반환.
+- `GET /v1/chat/messages?cursor=&limit=` 추가: `{ items(최신→과거), nextCursor, myLastReadMessageId, partnerLastReadMessageId }`.
+- `POST /v1/chat/read` 추가: `{ lastReadMessageId }` → `{ lastReadMessageId }`(앞으로만 이동).
+- 메시지 형식: `{ id, clientMessageId, senderId, type, text, photoUrl, drawing, sticker, createdAt }`. 스티커 `LOVE_YOU|MISS_YOU|HUG|ATE_YET|GOOD_NIGHT|SORRY|HOORAY|POKE`.
+- 소켓 C→S `chat:send`(ack `{ ok, message }`), S→C `chat:message`(둘 다에게).
+- 소켓 C→S `chat:read`(ack `{ ok, lastReadMessageId }`), S→C `chat:read { userId, lastReadMessageId }`.
+- 소켓 C→S `chat:typing`, S→C `chat:typing { userId }`(상대에게만).
+- 푸시 `CHAT_MESSAGE`: 상대가 앱 밖일 때, 제목 = 받는 사람이 정한 애칭.
+- 에러 코드 `MESSAGE_NOT_FOUND`(404) 추가.
+
 ## M6 실시간 — presence·기분
 
 - `PUT /v1/moods/today` 추가: `{ mood }`(`GOOD|FLUTTER|CALM|TIRED|SAD|ANGRY`) → `{ date, mood, updatedAt }`. 같은 날 다시 보내면 수정.

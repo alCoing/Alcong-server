@@ -134,6 +134,18 @@ export class DrawingsService {
     return this.toDto(drawing);
   }
 
+  /**
+   * 채팅으로 공유할 수 있는 그림. TOPIC 은 동시 공개 규칙 때문에 제외(공개 전 내 그림이 채팅으로 새지 않게).
+   * 다른 커플이거나 없으면 DRAWING_NOT_FOUND
+   */
+  async findShareable(couple: CoupleContext, id: string): Promise<Drawing> {
+    const drawing = await this.prisma.drawing.findFirst({
+      where: { id, coupleId: couple.coupleId, kind: { not: DrawingKind.TOPIC } },
+    });
+    if (!drawing) throw new AppException(ErrorCode.DRAWING_NOT_FOUND);
+    return drawing;
+  }
+
   /** 상대의 TOPIC 그림은 동시 공개 규칙을 통과해야만 보인다 */
   private async canView(couple: CoupleContext, drawing: Drawing): Promise<boolean> {
     if (drawing.kind !== DrawingKind.TOPIC || drawing.authorId === couple.userId) return true;
