@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
@@ -10,6 +10,7 @@ import { ApiErrors } from '../../common/decorators/api-errors.decorator';
 import { AuthUser, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { ErrorCode } from '../../common/errors/error-code';
+import { RateLimit, RateLimitGuard } from '../../common/rate-limit/rate-limit.guard';
 import { AuthService } from './auth.service';
 import { LoginDto, LoginResponseDto, RefreshDto, TokenPairDto } from './dto/auth.dto';
 
@@ -20,12 +21,15 @@ export class AuthController {
 
   @Public()
   @Post('login')
+  @UseGuards(RateLimitGuard)
+  @RateLimit('login')
   @ApiOperation({ summary: '소셜 로그인 (최초 로그인 시 가입)' })
   @ApiCreatedResponse({ type: LoginResponseDto })
   @ApiErrors(
     ErrorCode.VALIDATION_FAILED,
     ErrorCode.INVALID_SOCIAL_TOKEN,
     ErrorCode.SOCIAL_PROVIDER_UNAVAILABLE,
+    ErrorCode.TOO_MANY_REQUESTS,
   )
   login(@Body() dto: LoginDto): Promise<LoginResponseDto> {
     return this.auth.login(dto);
@@ -33,9 +37,15 @@ export class AuthController {
 
   @Public()
   @Post('refresh')
+  @UseGuards(RateLimitGuard)
+  @RateLimit('refresh')
   @ApiOperation({ summary: '토큰 갱신 (refresh token 회전)' })
   @ApiCreatedResponse({ type: TokenPairDto })
-  @ApiErrors(ErrorCode.INVALID_REFRESH_TOKEN, ErrorCode.REFRESH_TOKEN_REUSED)
+  @ApiErrors(
+    ErrorCode.INVALID_REFRESH_TOKEN,
+    ErrorCode.REFRESH_TOKEN_REUSED,
+    ErrorCode.TOO_MANY_REQUESTS,
+  )
   refresh(@Body() dto: RefreshDto): Promise<TokenPairDto> {
     return this.auth.refresh(dto.refreshToken);
   }

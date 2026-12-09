@@ -47,6 +47,9 @@ export const envSchema = z.object({
     .enum(['MET_DATE', 'BIRTH_MONTH_SUM', 'QUIZ', 'RANDOM'])
     .default('MET_DATE'),
 
+  /** 앞단 프록시 수. 레이트 리밋 IP 판정(X-Forwarded-For)에 사용 */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+
   /** 예약 작업 스케줄 등록 여부 (테스트에서는 끔) */
   JOBS_ENABLED: z
     .enum(['true', 'false'])

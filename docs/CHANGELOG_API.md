@@ -38,6 +38,12 @@
 - 소켓 `drawing:received` (상대에게, 그림 메타).
 - 푸시 data: `{ type, deeplink, ...ids }` (예: `drawingId`). 연결·해제·탈퇴 푸시(`COUPLE_CONNECTED`, `COUPLE_DISCONNECTED`, `PARTNER_DELETED`) 추가.
 
+## M8 운영 준비 — 레이트 리밋
+
+- `POST /v1/auth/login`(IP당 분당 20), `POST /v1/auth/refresh`(IP당 분당 30), 채팅 전송(사용자당 분당 30, REST·소켓 `chat:send` 합산) 초과 시 429 `TOO_MANY_REQUESTS`, `Retry-After` 헤더와 `details.retryAfterSeconds`.
+- 소켓 연결 하나당 초당 120 이벤트 초과 시 ack `{ ok: false, error: { code: 'TOO_MANY_REQUESTS' } }`.
+- 환경 변수 `TRUST_PROXY_HOPS` 추가.
+
 ## M8 운영 준비 — 정리 작업
 
 - API 변경 없음. 해제 후 30일 지난 커플 데이터·파일, 24시간 지난 미사용 업로드 키, 90일 지난 앱 내 알림, 만료 초대 코드가 자동 삭제됨.

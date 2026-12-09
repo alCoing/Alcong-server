@@ -4,6 +4,7 @@ import { CoupleContext } from '../../common/decorators/current-couple.decorator'
 import { AppException } from '../../common/errors/app.exception';
 import { ErrorCode } from '../../common/errors/error-code';
 import { DEFAULT_PAGE_LIMIT } from '../../common/pagination/cursor-page';
+import { RateLimiter } from '../../common/rate-limit/rate-limiter.service';
 import { Clock } from '../../common/time/clock';
 import { XpKind } from '../../config/xp';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -48,9 +49,12 @@ export class ChatService {
     private readonly presence: PresenceService,
     private readonly notifications: NotificationsService,
     private readonly xp: XpService,
+    private readonly limiter: RateLimiter,
   ) {}
 
   async send(couple: CoupleContext, dto: SendMessageDto): Promise<MessageDto> {
+    // REST·소켓 합산, 사용자 기준
+    await this.limiter.consume('chatSend', couple.userId);
     const existing = await this.findSent(couple.userId, dto.clientMessageId);
     if (existing) return this.toDto(existing);
 
