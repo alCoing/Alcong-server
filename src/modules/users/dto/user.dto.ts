@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { User } from '@prisma/client';
+import { CoupleSummaryDto } from '../../couples/dto/couple.dto';
 
 export enum OnboardingState {
   NEED_COUPLE = 'NEED_COUPLE',
@@ -45,4 +46,11 @@ export class MeResponseDto extends UserDto {
 
   @ApiProperty({ format: 'uuid', description: '현재 요청한 기기 ID' })
   deviceId: string;
+
+  @ApiProperty({
+    type: CoupleSummaryDto,
+    nullable: true,
+    description: '커플 요약 (미연결 시 null)',
+  })
+  couple: CoupleSummaryDto | null;
 }
