@@ -55,7 +55,12 @@ export class ChatController {
       'clientMessageId 가 같으면 한 개만 저장하고 기존 메시지를 돌려줍니다. 둘 다에게 chat:message, 상대가 앱 밖이면 푸시.',
   })
   @ApiCreatedResponse({ type: MessageDto })
-  @ApiErrors(ErrorCode.VALIDATION_FAILED, ErrorCode.INVALID_UPLOAD_KEY, ErrorCode.DRAWING_NOT_FOUND)
+  @ApiErrors(
+    ErrorCode.VALIDATION_FAILED,
+    ErrorCode.INVALID_UPLOAD_KEY,
+    ErrorCode.DRAWING_NOT_FOUND,
+    ErrorCode.TOO_MANY_REQUESTS,
+  )
   send(@CurrentCouple() couple: CoupleContext, @Body() dto: SendMessageDto): Promise<MessageDto> {
     return this.chat.send(couple, dto);
   }
