@@ -9,8 +9,9 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
   configureApp(app);
-  setupSwagger(app);
-  const port = app.get(AppConfigService).get('PORT');
+  const config = app.get(AppConfigService);
+  if (config.get('SWAGGER_ENABLED')) setupSwagger(app);
+  const port = config.get('PORT');
   await app.listen(port);
 }
 
