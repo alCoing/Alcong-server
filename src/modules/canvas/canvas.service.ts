@@ -79,23 +79,13 @@ export class CanvasService {
   }
 
   /** 좌표 묶음 중계(저장 안 함). 상대에게만 */
-  relayPoints(couple: CoupleContext, payload: CanvasPointsPayload): void {
-    this.realtime.emitToCanvas(
-      couple.coupleId,
-      'canvas:points',
-      { ...payload, userId: couple.userId },
-      { userId: couple.userId },
-    );
+  relayPoints(coupleId: string, userId: string, payload: CanvasPointsPayload): void {
+    this.realtime.emitToCanvas(coupleId, 'canvas:points', { ...payload, userId }, { userId });
   }
 
   /** 상대 펜 위치 중계(저장 안 함). 상대에게만 */
-  relayCursor(couple: CoupleContext, x: number, y: number): void {
-    this.realtime.emitToCanvas(
-      couple.coupleId,
-      'canvas:cursor',
-      { userId: couple.userId, x, y },
-      { userId: couple.userId },
-    );
+  relayCursor(coupleId: string, userId: string, x: number, y: number): void {
+    this.realtime.emitToCanvas(coupleId, 'canvas:cursor', { userId, x, y }, { userId });
   }
 
   /** 완성 스트로크 저장 후 다른 참가자에게. 같은 스트로크 ID 재전송은 무시 */

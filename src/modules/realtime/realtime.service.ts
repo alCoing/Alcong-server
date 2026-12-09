@@ -8,6 +8,11 @@ export const coupleIdOfRoom = (room: string): string | null => {
   const match = /^couple:([^:]+)$/.exec(room);
   return match ? match[1] : null;
 };
+/** 'couple:{coupleId}:canvas' 방 이름이면 coupleId, 아니면 null */
+export const coupleIdOfCanvasRoom = (room: string): string | null => {
+  const match = /^couple:([^:]+):canvas$/.exec(room);
+  return match ? match[1] : null;
+};
 export const canvasRoom = (coupleId: string): string => `couple:${coupleId}:canvas`;
 
 /**
