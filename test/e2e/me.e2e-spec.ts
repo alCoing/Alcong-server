@@ -31,7 +31,17 @@ describe('Me (e2e)', () => {
       topicAlarmTime: '09:00',
       onboardingState: 'NEED_COUPLE',
       deviceId: user.deviceId,
+      providers: ['KAKAO'],
     });
+  });
+
+  it('GET /me shows the social login provider (설정 "로그인")', async () => {
+    const user = await createUser(ctx, { provider: 'GOOGLE' });
+    const res = await http()
+      .get('/v1/me')
+      .set(...auth(user))
+      .expect(200);
+    expect(res.body.providers).toEqual(['GOOGLE']);
   });
 
   it('PATCH /me updates profile fields', async () => {
