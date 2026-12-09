@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { AnniversaryDto } from '../couples/dto/couple.dto';
 import { DrawingDto } from '../drawings/dto/drawing.dto';
+import { TodayMoodsDto } from '../moods/dto/mood.dto';
 import { PetDto } from '../pets/dto/pet.dto';
 import { HomeTopicDto } from '../topics/dto/topic.dto';
 
@@ -60,4 +61,7 @@ export class HomeDto {
 
   @ApiProperty({ type: HomeTopicDto, description: '오늘의 주제 요약 + 남은 시간 (그림 없음)' })
   todayTopic: HomeTopicDto;
+
+  @ApiProperty({ type: TodayMoodsDto, description: '오늘 기분 (나 · 아직 / 상대 기분)' })
+  moods: TodayMoodsDto;
 }
