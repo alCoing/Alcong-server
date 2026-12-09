@@ -13,6 +13,19 @@
 - `DELETE /v1/me` 추가 (204): 즉시 삭제.
 - 인증 실패 코드: `UNAUTHORIZED`, `INVALID_SOCIAL_TOKEN`, `SOCIAL_PROVIDER_UNAVAILABLE`, `INVALID_REFRESH_TOKEN`, `REFRESH_TOKEN_REUSED`.
 
+## M2 커플
+
+- 소켓 `/rt` 연결: `auth.token` 에 access token. 실패 시 연결 거부. 자동으로 `user:{userId}`, `couple:{coupleId}` 방 입장.
+- `POST /v1/couple/invite-codes` → `{ code, expiresAt }` (기존 코드 무효, 24시간).
+- `GET /v1/couple/invite-codes/current` → 활성 코드, 없으면 404.
+- `POST /v1/couple/join` `{ code }` → 커플 정보. 실패 시 `details: { failedAttempts, maxAttempts, remainingAttempts }`, 잠금 시 `INVITE_LOCKED` + `retryAfterSeconds`.
+- `GET /v1/couple` → `{ id, partner{ id, name, displayName, profileImageKey }, nicknameForPartner, startedAt, dayCount, nextAnniversary{ kind, value, date, daysLeft }, photoKey, streak, timezone }`.
+- `PATCH /v1/couple` `{ startedAt?, photoKey? }`, `PATCH /v1/couple/me` `{ nicknameForPartner }`.
+- `GET /v1/couple/partner-device` → `{ platform, screenWidth, screenHeight }`.
+- `DELETE /v1/couple` (204).
+- `GET /v1/me` 응답에 `couple: { id, partnerId, partnerDisplayName, dayCount } | null` 추가.
+- 소켓 이벤트: `couple:connected`(코드 만든 사람에게 커플 정보), `couple:updated`(변경 필드), `couple:disconnected`(`{ coupleId, reason: DISCONNECTED | PARTNER_DELETED }`).
+
 ## M0 기반
 
 - `GET /v1/health` 추가: `{ status, db, redis }`, 이상 시 503.
