@@ -24,8 +24,17 @@ describe('XP (e2e)', () => {
     await ctx.close();
   });
 
-  const pet = async (c: TestCouple) => (await http().get('/v1/pet').set(...auth(c.a))).body;
-  const hatch = (c: TestCouple) => http().post('/v1/pet/hatch').set(...auth(c.a)).expect(201);
+  const pet = async (c: TestCouple) =>
+    (
+      await http()
+        .get('/v1/pet')
+        .set(...auth(c.a))
+    ).body;
+  const hatch = (c: TestCouple) =>
+    http()
+      .post('/v1/pet/hatch')
+      .set(...auth(c.a))
+      .expect(201);
 
   it('gives +10 for sending a drawing and emits xp:gained', async () => {
     const c = await createCouple(ctx);
@@ -106,8 +115,14 @@ describe('XP (e2e)', () => {
   it('feed and pet give XP', async () => {
     const c = await createCouple(ctx);
     await hatch(c);
-    await http().post('/v1/pet/feed').set(...auth(c.a)).expect(201);
-    await http().post('/v1/pet/pet').set(...auth(c.a)).expect(201);
+    await http()
+      .post('/v1/pet/feed')
+      .set(...auth(c.a))
+      .expect(201);
+    await http()
+      .post('/v1/pet/pet')
+      .set(...auth(c.a))
+      .expect(201);
     expect((await pet(c)).today.xpEarned).toBe(3);
   });
 
@@ -125,7 +140,10 @@ describe('XP (e2e)', () => {
     await ctx.prisma.pet.update({ where: { coupleId: c.coupleId }, data: { exp: 99 } });
     const socketB = await socketClient(ctx, c.b.accessToken);
     const updated = socketB.next<{ stage: string; level: number }>('pet:updated');
-    await http().post('/v1/pet/pet').set(...auth(c.a)).expect(201); // +1
+    await http()
+      .post('/v1/pet/pet')
+      .set(...auth(c.a))
+      .expect(201); // +1
     state = await pet(c);
     expect(state).toMatchObject({ level: 5, exp: 0, stage: 'ADULT', nextStage: null });
     expect(await updated).toMatchObject({ level: 5, stage: 'ADULT' });

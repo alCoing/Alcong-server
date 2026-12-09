@@ -21,11 +21,17 @@ describe('Pet (e2e)', () => {
   });
 
   const hatch = async (c: TestCouple) =>
-    http().post('/v1/pet/hatch').set(...auth(c.a)).expect(201);
+    http()
+      .post('/v1/pet/hatch')
+      .set(...auth(c.a))
+      .expect(201);
 
   it('creates an egg right after the couple connects', async () => {
     const c = await createCouple(ctx);
-    const res = await http().get('/v1/pet').set(...auth(c.a)).expect(200);
+    const res = await http()
+      .get('/v1/pet')
+      .set(...auth(c.a))
+      .expect(200);
     expect(res.body).toMatchObject({
       stage: 'EGG',
       species: null,
@@ -49,7 +55,10 @@ describe('Pet (e2e)', () => {
     expect((await updated).stage).toBe('BABY');
     socketB.close();
 
-    const again = await http().post('/v1/pet/hatch').set(...auth(c.b)).expect(409);
+    const again = await http()
+      .post('/v1/pet/hatch')
+      .set(...auth(c.b))
+      .expect(409);
     expect(again.body.error.code).toBe('PET_ALREADY_HATCHED');
   });
 
@@ -67,31 +76,56 @@ describe('Pet (e2e)', () => {
   it('lets only one of two concurrent hatch requests win', async () => {
     const c = await createCouple(ctx);
     const results = await Promise.all([
-      http().post('/v1/pet/hatch').set(...auth(c.a)),
-      http().post('/v1/pet/hatch').set(...auth(c.b)),
+      http()
+        .post('/v1/pet/hatch')
+        .set(...auth(c.a)),
+      http()
+        .post('/v1/pet/hatch')
+        .set(...auth(c.b)),
     ]);
     expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
   });
 
   it('requires the couple start date before hatching', async () => {
     const c = await createCouple(ctx, { startedAt: null });
-    const res = await http().post('/v1/pet/hatch').set(...auth(c.a)).expect(400);
+    const res = await http()
+      .post('/v1/pet/hatch')
+      .set(...auth(c.a))
+      .expect(400);
     expect(res.body.error.code).toBe('COUPLE_INFO_REQUIRED');
   });
 
   it('names the pet (max 8) and completes onboarding', async () => {
     const c = await createCouple(ctx);
-    const egg = await http().patch('/v1/pet').set(...auth(c.a)).send({ name: '콩떡' }).expect(400);
+    const egg = await http()
+      .patch('/v1/pet')
+      .set(...auth(c.a))
+      .send({ name: '콩떡' })
+      .expect(400);
     expect(egg.body.error.code).toBe('PET_NOT_HATCHED');
 
     await hatch(c);
-    await http().patch('/v1/pet').set(...auth(c.a)).send({ name: '123456789' }).expect(400);
-    await http().patch('/v1/pet').set(...auth(c.a)).send({ name: '콩떡' }).expect(200);
+    await http()
+      .patch('/v1/pet')
+      .set(...auth(c.a))
+      .send({ name: '123456789' })
+      .expect(400);
+    await http()
+      .patch('/v1/pet')
+      .set(...auth(c.a))
+      .send({ name: '콩떡' })
+      .expect(200);
 
-    const pet = await http().get('/v1/pet').set(...auth(c.b)).expect(200);
+    const pet = await http()
+      .get('/v1/pet')
+      .set(...auth(c.b))
+      .expect(200);
     expect(pet.body.name).toBe('콩떡');
     for (const user of [c.a, c.b]) {
-      const me = await http().get('/v1/me').set(...auth(user)).expect(200);
+      const me = await http()
+        .get('/v1/me')
+        .set(...auth(user))
+        .expect(200);
       expect(me.body.onboardingState).toBe('DONE');
     }
   });
@@ -101,13 +135,19 @@ describe('Pet (e2e)', () => {
     await hatch(c);
     ctx.clock.advanceHours(5);
     renewTokens(ctx, c.a);
-    const res = await http().get('/v1/pet').set(...auth(c.a)).expect(200);
+    const res = await http()
+      .get('/v1/pet')
+      .set(...auth(c.a))
+      .expect(200);
     expect(res.body.hunger).toBe(40); // 20 + 4×5
     expect(res.body.affection).toBe(45); // 50 − 1×5
 
     ctx.clock.advanceHours(100);
     renewTokens(ctx, c.a);
-    const capped = await http().get('/v1/pet').set(...auth(c.a)).expect(200);
+    const capped = await http()
+      .get('/v1/pet')
+      .set(...auth(c.a))
+      .expect(200);
     expect(capped.body.hunger).toBe(100);
     expect(capped.body.affection).toBe(0);
   });
@@ -118,30 +158,51 @@ describe('Pet (e2e)', () => {
     ctx.clock.advanceHours(10); // hunger 60
     renewTokens(ctx, c.a, c.b);
 
-    const first = await http().post('/v1/pet/feed').set(...auth(c.a)).expect(201);
+    const first = await http()
+      .post('/v1/pet/feed')
+      .set(...auth(c.a))
+      .expect(201);
     expect(first.body.hunger).toBe(35);
     expect(first.body.today.feeds).toBe(1);
-    await http().post('/v1/pet/feed').set(...auth(c.b)).expect(201);
-    const third = await http().post('/v1/pet/feed').set(...auth(c.a)).expect(201);
+    await http()
+      .post('/v1/pet/feed')
+      .set(...auth(c.b))
+      .expect(201);
+    const third = await http()
+      .post('/v1/pet/feed')
+      .set(...auth(c.a))
+      .expect(201);
     expect(third.body.hunger).toBe(0);
 
-    const limit = await http().post('/v1/pet/feed').set(...auth(c.b)).expect(429);
+    const limit = await http()
+      .post('/v1/pet/feed')
+      .set(...auth(c.b))
+      .expect(429);
     expect(limit.body.error.code).toBe('DAILY_LIMIT_REACHED');
 
     // KST 자정(UTC 15:00) 직후 리셋
     ctx.clock.set('2026-12-10T15:00:01.000Z');
     renewTokens(ctx, c.a);
-    await http().post('/v1/pet/feed').set(...auth(c.a)).expect(201);
+    await http()
+      .post('/v1/pet/feed')
+      .set(...auth(c.a))
+      .expect(201);
   });
 
   it('pet raises affection, limited to 5 per day', async () => {
     const c = await createCouple(ctx);
     await hatch(c);
     for (let i = 1; i <= 5; i++) {
-      const res = await http().post('/v1/pet/pet').set(...auth(c.a)).expect(201);
+      const res = await http()
+        .post('/v1/pet/pet')
+        .set(...auth(c.a))
+        .expect(201);
       expect(res.body.affection).toBe(50 + 5 * i);
     }
-    await http().post('/v1/pet/pet').set(...auth(c.a)).expect(429);
+    await http()
+      .post('/v1/pet/pet')
+      .set(...auth(c.a))
+      .expect(429);
   });
 
   it('counts concurrent feeds atomically', async () => {
@@ -160,13 +221,19 @@ describe('Pet (e2e)', () => {
 
   it('rejects actions on an egg', async () => {
     const c = await createCouple(ctx);
-    const res = await http().post('/v1/pet/feed').set(...auth(c.a)).expect(400);
+    const res = await http()
+      .post('/v1/pet/feed')
+      .set(...auth(c.a))
+      .expect(400);
     expect(res.body.error.code).toBe('PET_NOT_HATCHED');
   });
 
   it('returns the XP rules from config', async () => {
     const c = await createCouple(ctx);
-    const res = await http().get('/v1/pet/xp-rules').set(...auth(c.a)).expect(200);
+    const res = await http()
+      .get('/v1/pet/xp-rules')
+      .set(...auth(c.a))
+      .expect(200);
     expect(res.body.dailyCap).toBe(150);
     expect(res.body.rules).toEqual(
       expect.arrayContaining([
@@ -179,7 +246,10 @@ describe('Pet (e2e)', () => {
   it('room: unlocks items by level and toggles placement', async () => {
     const c = await createCouple(ctx);
     await hatch(c);
-    const room = await http().get('/v1/pet/room').set(...auth(c.a)).expect(200);
+    const room = await http()
+      .get('/v1/pet/room')
+      .set(...auth(c.a))
+      .expect(200);
     expect(room.body.frames).toEqual({ count: 1, drawings: [] });
     const rug = room.body.items.find((i: { id: string }) => i.id === 'ROUND_RUG');
     const sofa = room.body.items.find((i: { id: string }) => i.id === 'SMALL_SOFA');
@@ -203,7 +273,10 @@ describe('Pet (e2e)', () => {
       .send({ placed: true })
       .expect(404);
 
-    const after = await http().get('/v1/pet/room').set(...auth(c.b)).expect(200);
+    const after = await http()
+      .get('/v1/pet/room')
+      .set(...auth(c.b))
+      .expect(200);
     expect(after.body.items.find((i: { id: string }) => i.id === 'ROUND_RUG').placed).toBe(true);
   });
 });

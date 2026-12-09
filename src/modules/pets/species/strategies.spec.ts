@@ -21,9 +21,9 @@ describe('species strategies', () => {
     expect(
       s.assign({ startedAt: '2026-09-03', quizAnswers: ['DALKONG', 'DALKONG', 'ALKONG'] }),
     ).toBe('DALKONG');
-    expect(
-      s.assign({ startedAt: '2026-09-05', quizAnswers: ['DALKONG', 'ALKONG'] }),
-    ).toBe('KONGKONG');
+    expect(s.assign({ startedAt: '2026-09-05', quizAnswers: ['DALKONG', 'ALKONG'] })).toBe(
+      'KONGKONG',
+    );
   });
 
   it('RANDOM returns a valid species', () => {

@@ -16,12 +16,12 @@ describe('pet-math', () => {
   it('computes stats lazily and clamps 0..100', () => {
     const base = { stage: 'BABY' as const, hunger: 20, affection: 50 };
     const at = new Date('2026-12-10T00:00:00Z');
-    expect(
-      currentStats({ ...base, statsUpdatedAt: at }, new Date('2026-12-10T02:30:00Z')),
-    ).toEqual({ hunger: 30, affection: 48 });
-    expect(
-      currentStats({ ...base, statsUpdatedAt: at }, new Date('2026-12-15T00:00:00Z')),
-    ).toEqual({ hunger: 100, affection: 0 });
+    expect(currentStats({ ...base, statsUpdatedAt: at }, new Date('2026-12-10T02:30:00Z'))).toEqual(
+      { hunger: 30, affection: 48 },
+    );
+    expect(currentStats({ ...base, statsUpdatedAt: at }, new Date('2026-12-15T00:00:00Z'))).toEqual(
+      { hunger: 100, affection: 0 },
+    );
   });
 
   it('keeps egg stats frozen', () => {
