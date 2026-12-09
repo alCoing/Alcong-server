@@ -36,6 +36,8 @@ export class RealtimeService {
 
   /** 커플 방과 캔버스 방에서 모두 내보낸다 */
   leaveCouple(coupleId: string): void {
-    this.server?.in(coupleRoom(coupleId)).socketsLeave([coupleRoom(coupleId), canvasRoom(coupleId)]);
+    this.server
+      ?.in(coupleRoom(coupleId))
+      .socketsLeave([coupleRoom(coupleId), canvasRoom(coupleId)]);
   }
 }

@@ -20,7 +20,10 @@ export class CoupleMemberGuard implements CanActivate {
       where: { userId, active: true, couple: { status: 'ACTIVE' } },
       include: {
         couple: {
-          select: { timezone: true, members: { where: { active: true }, select: { userId: true } } },
+          select: {
+            timezone: true,
+            members: { where: { active: true }, select: { userId: true } },
+          },
         },
       },
     });
