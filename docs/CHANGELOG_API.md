@@ -2,6 +2,17 @@
 
 앱 팀이 바로 붙일 수 있도록 변경된 REST API·소켓 이벤트를 한 줄씩 남긴다. 최신이 위.
 
+## M1 인증
+
+- `POST /v1/auth/login` 추가: `{ provider, token, device }` → `{ accessToken, refreshToken, accessTokenExpiresAt, user, onboardingState }`.
+- `POST /v1/auth/refresh` 추가: refresh token 회전. 이미 쓴 토큰 재사용 시 `REFRESH_TOKEN_REUSED` 와 함께 모든 세션 폐기.
+- `POST /v1/auth/logout` 추가 (204): 현재 기기 refresh 폐기, 푸시 비활성.
+- `GET /v1/me`, `PATCH /v1/me` 추가: 응답에 `onboardingState`, `deviceId` 포함.
+- `PUT /v1/me/devices/current` 추가: 푸시 토큰·화면 크기·버전 갱신.
+- `GET/PATCH /v1/me/notification-prefs` 추가.
+- `DELETE /v1/me` 추가 (204): 즉시 삭제.
+- 인증 실패 코드: `UNAUTHORIZED`, `INVALID_SOCIAL_TOKEN`, `SOCIAL_PROVIDER_UNAVAILABLE`, `INVALID_REFRESH_TOKEN`, `REFRESH_TOKEN_REUSED`.
+
 ## M0 기반
 
 - `GET /v1/health` 추가: `{ status, db, redis }`, 이상 시 503.
