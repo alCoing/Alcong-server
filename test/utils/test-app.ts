@@ -1,0 +1,51 @@
+import { INestApplication } from '@nestjs/common';
+import { Test, TestingModuleBuilder } from '@nestjs/testing';
+import Redis from 'ioredis';
+import { AppModule } from '../../src/app.module';
+import { configureApp } from '../../src/app.setup';
+import { Clock } from '../../src/common/time/clock';
+import { PrismaService } from '../../src/prisma/prisma.service';
+import { REDIS } from '../../src/redis/redis.module';
+import { TestClock } from './test-clock';
+
+export interface TestContext {
+  app: INestApplication;
+  clock: TestClock;
+  prisma: PrismaService;
+  redis: Redis;
+  close: () => Promise<void>;
+}
+
+/** 외부 연동은 가짜 구현으로 바꾼 테스트 앱 */
+export async function createTestApp(
+  customize?: (builder: TestingModuleBuilder) => TestingModuleBuilder,
+): Promise<TestContext> {
+  const clock = new TestClock();
+  let builder = Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(Clock)
+    .useValue(clock);
+  if (customize) builder = customize(builder);
+
+  const moduleRef = await builder.compile();
+  const app = moduleRef.createNestApplication({ logger: false });
+  configureApp(app);
+  await app.init();
+
+  const prisma = app.get(PrismaService);
+  const redis = app.get<Redis>(REDIS);
+  await resetState(prisma, redis);
+
+  return { app, clock, prisma, redis, close: () => app.close() };
+}
+
+/** 모든 테이블 비우기 + Redis 비우기 */
+export async function resetState(prisma: PrismaService, redis: Redis): Promise<void> {
+  const tables = await prisma.$queryRaw<{ tablename: string }[]>`
+    SELECT tablename FROM pg_tables
+    WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
+  if (tables.length > 0) {
+    const list = tables.map((t) => `"public"."${t.tablename}"`).join(', ');
+    await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
+  }
+  await redis.flushdb();
+}
