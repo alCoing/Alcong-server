@@ -26,6 +26,18 @@
 - `GET /v1/me` 응답에 `couple: { id, partnerId, partnerDisplayName, dayCount } | null` 추가.
 - 소켓 이벤트: `couple:connected`(코드 만든 사람에게 커플 정보), `couple:updated`(변경 필드), `couple:disconnected`(`{ coupleId, reason: DISCONNECTED | PARTNER_DELETED }`).
 
+## M3 업로드 & 그림
+
+- `POST /v1/uploads/presign` `{ purpose, contentType }` → `{ key, uploadUrl, expiresAt }`. 업로드는 `PUT uploadUrl` (Content-Type 일치).
+- `PATCH /v1/me` `profileImageKey` 는 내 PROFILE 키만, `PATCH /v1/couple` `photoKey` 는 이 커플 COUPLE_PHOTO 키만 (`INVALID_UPLOAD_KEY`).
+- 사용자 응답에 `profileImageUrl`, 커플 응답에 `partner.profileImageUrl`, `photoUrl` 추가.
+- `POST /v1/drawings` `{ kind: FREE|LOCKSCREEN, imageKey, monoKey?, strokesKey?, width, height }` → 그림. LOCKSCREEN 은 `monoKey` 필수.
+- `GET /v1/drawings?from=partner|me&kind=FREE|LOCKSCREEN&cursor&limit` → `{ items, nextCursor }`.
+- `GET /v1/drawings/:id` → `{ id, kind, authorId, imageUrl, monoUrl, strokesUrl, width, height, createdAt }`.
+- `GET /v1/home` 1차: `{ date, me, partner{ displayName }, dayCount, streak, nextAnniversary, couplePhotoUrl, partnerLatestDrawing }`.
+- 소켓 `drawing:received` (상대에게, 그림 메타).
+- 푸시 data: `{ type, deeplink, ...ids }` (예: `drawingId`). 연결·해제·탈퇴 푸시(`COUPLE_CONNECTED`, `COUPLE_DISCONNECTED`, `PARTNER_DELETED`) 추가.
+
 ## M0 기반
 
 - `GET /v1/health` 추가: `{ status, db, redis }`, 이상 시 503.

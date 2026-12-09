@@ -36,6 +36,9 @@ export class PartnerDto {
 
   @ApiProperty({ nullable: true, type: String })
   profileImageKey: string | null;
+
+  @ApiProperty({ nullable: true, type: String, description: '프로필 이미지 presigned URL' })
+  profileImageUrl: string | null;
 }
 
 export class AnniversaryDto {
@@ -73,6 +76,9 @@ export class CoupleDto {
 
   @ApiProperty({ nullable: true, type: String, description: '우리 사진 키' })
   photoKey: string | null;
+
+  @ApiProperty({ nullable: true, type: String, description: '우리 사진 presigned URL' })
+  photoUrl: string | null;
 
   @ApiProperty({ example: 0, description: '연속 기록 일수' })
   streak: number;

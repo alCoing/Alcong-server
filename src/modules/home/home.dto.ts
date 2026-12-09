@@ -1,0 +1,55 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { AnniversaryDto } from '../couples/dto/couple.dto';
+import { DrawingDto } from '../drawings/dto/drawing.dto';
+
+export class HomeMeDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ example: '민우' })
+  name: string;
+
+  @ApiProperty({ nullable: true, type: String })
+  profileImageUrl: string | null;
+}
+
+export class HomePartnerDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ example: '자기', description: '애칭 반영 표시 이름' })
+  displayName: string;
+
+  @ApiProperty({ nullable: true, type: String })
+  profileImageUrl: string | null;
+}
+
+export class HomeDto {
+  @ApiProperty({ example: '2026-12-10', description: '커플 시간대 오늘' })
+  date: string;
+
+  @ApiProperty({ type: HomeMeDto })
+  me: HomeMeDto;
+
+  @ApiProperty({ type: HomePartnerDto })
+  partner: HomePartnerDto;
+
+  @ApiProperty({ nullable: true, type: Number, example: 97, description: 'D+N' })
+  dayCount: number | null;
+
+  @ApiProperty({ example: 3, description: '연속 기록 🔥 N일' })
+  streak: number;
+
+  @ApiProperty({ nullable: true, type: AnniversaryDto })
+  nextAnniversary: AnniversaryDto | null;
+
+  @ApiProperty({ nullable: true, type: String, description: '우리 사진 URL' })
+  couplePhotoUrl: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: DrawingDto,
+    description: '"○○의 그림": 상대 최신 FREE 그림',
+  })
+  partnerLatestDrawing: DrawingDto | null;
+}

@@ -7,7 +7,11 @@ import { Clock } from '../../common/time/clock';
 import { dbToLocalDate, localDateToDb, toLocalDate } from '../../common/time/local-date';
 import { COUPLE_CONFIG } from '../../config/couple';
 import { PrismaService } from '../../prisma/prisma.service';
+import { NotificationType } from '../notifications/notification-types';
+import { NotificationsService } from '../notifications/notifications.service';
 import { RealtimeService } from '../realtime/realtime.service';
+import { StorageUrls } from '../storage/storage-urls.service';
+import { UploadsService } from '../storage/uploads.service';
 import { dayCount, nextAnniversary } from './anniversary';
 import { CoupleDto, CoupleSummaryDto, PartnerDeviceDto, UpdateCoupleDto } from './dto/couple.dto';
 
@@ -23,6 +27,9 @@ export class CouplesService {
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
     private readonly realtime: RealtimeService,
+    private readonly urls: StorageUrls,
+    private readonly uploads: UploadsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async get(couple: CoupleContext): Promise<CoupleDto> {
@@ -54,9 +61,19 @@ export class CouplesService {
     if (dto.photoKey !== undefined) {
       data.photoKey = dto.photoKey;
       changed.photoKey = dto.photoKey;
+      changed.photoUrl = await this.urls.get(dto.photoKey);
     }
     // 동시 수정은 마지막 값 우선
-    await this.prisma.couple.update({ where: { id: couple.coupleId }, data });
+    await this.prisma.$transaction(async (tx) => {
+      if (dto.photoKey) {
+        await this.uploads.claim(
+          dto.photoKey,
+          { userId: couple.userId, coupleId: couple.coupleId, purpose: 'COUPLE_PHOTO' },
+          tx,
+        );
+      }
+      await tx.couple.update({ where: { id: couple.coupleId }, data });
+    });
     if (Object.keys(changed).length > 0) {
       this.realtime.emitToCouple(couple.coupleId, 'couple:updated', changed);
     }
@@ -84,8 +101,8 @@ export class CouplesService {
     };
   }
 
-  /** 연결 해제: 둘 다 접근 불가, 데이터는 보관 기간 후 삭제 */
-  async disconnect(coupleId: string, reason: DisconnectReason = 'DISCONNECTED'): Promise<void> {
+  /** 연결 해제: 둘 다 접근 불가, 데이터는 보관 기간 후 삭제. actor 의 상대에게 알림 */
+  async disconnect(coupleId: string, reason: DisconnectReason, actorId: string): Promise<void> {
     const now = this.clock.now();
     const purgeAfter = new Date(now.getTime() + COUPLE_CONFIG.disconnectRetentionDays * DAY_MS);
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -99,6 +116,20 @@ export class CouplesService {
     if (!updated) return;
     this.realtime.emitToCouple(coupleId, 'couple:disconnected', { coupleId, reason });
     this.realtime.leaveCouple(coupleId);
+
+    const partner = await this.prisma.coupleMember.findFirst({
+      where: { coupleId, userId: { not: actorId } },
+      select: { userId: true },
+    });
+    if (partner) {
+      await this.notifications.notify({
+        recipientId: partner.userId,
+        type:
+          reason === 'PARTNER_DELETED'
+            ? NotificationType.PARTNER_DELETED
+            : NotificationType.COUPLE_DISCONNECTED,
+      });
+    }
   }
 
   async activeCoupleIdOf(userId: string): Promise<string | null> {
@@ -113,7 +144,7 @@ export class CouplesService {
   async summaryFor(userId: string): Promise<CoupleSummaryDto | null> {
     const coupleId = await this.activeCoupleIdOf(userId);
     if (!coupleId) return null;
-    const dto = this.toDto(await this.load(coupleId), userId);
+    const dto = await this.toDto(await this.load(coupleId), userId);
     return {
       id: dto.id,
       partnerId: dto.partner.id,
@@ -131,7 +162,7 @@ export class CouplesService {
     return couple;
   }
 
-  toDto(couple: CoupleWithMembers, viewerId: string): CoupleDto {
+  async toDto(couple: CoupleWithMembers, viewerId: string): Promise<CoupleDto> {
     const me = couple.members.find((m) => m.userId === viewerId);
     const partner = couple.members.find((m) => m.userId !== viewerId);
     if (!me || !partner) throw new AppException(ErrorCode.COUPLE_NOT_FOUND);
@@ -145,12 +176,14 @@ export class CouplesService {
         name: partner.user.name,
         displayName: me.nicknameForPartner || partner.user.name,
         profileImageKey: partner.user.profileImageKey,
+        profileImageUrl: await this.urls.get(partner.user.profileImageKey),
       },
       nicknameForPartner: me.nicknameForPartner,
       startedAt,
       dayCount: startedAt ? dayCount(startedAt, today) : null,
       nextAnniversary: startedAt ? nextAnniversary(startedAt, today) : null,
       photoKey: couple.photoKey,
+      photoUrl: await this.urls.get(couple.photoKey),
       streak: couple.streak,
       timezone: couple.timezone,
       createdAt: couple.createdAt,

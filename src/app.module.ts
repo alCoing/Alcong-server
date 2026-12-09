@@ -4,7 +4,11 @@ import { LoggingModule } from './common/logging/logging.module';
 import { AppConfigModule } from './config/config.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CouplesModule } from './modules/couples/couples.module';
+import { DrawingsModule } from './modules/drawings/drawings.module';
 import { HealthModule } from './modules/health/health.module';
+import { HomeModule } from './modules/home/home.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+import { StorageModule } from './modules/storage/storage.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RedisModule } from './redis/redis.module';
 import { RealtimeModule } from './modules/realtime/realtime.module';
@@ -21,7 +25,11 @@ import { UsersModule } from './modules/users/users.module';
     AuthModule,
     UsersModule,
     RealtimeModule,
+    StorageModule,
+    NotificationsModule,
     CouplesModule,
+    DrawingsModule,
+    HomeModule,
   ],
 })
 export class AppModule {}

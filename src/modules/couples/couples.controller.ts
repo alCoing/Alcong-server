@@ -114,6 +114,6 @@ export class CouplesController {
   @ApiNoContentResponse()
   @ApiErrors(ErrorCode.COUPLE_NOT_FOUND)
   async disconnect(@CurrentCouple() couple: CoupleContext): Promise<void> {
-    await this.couples.disconnect(couple.coupleId);
+    await this.couples.disconnect(couple.coupleId, 'DISCONNECTED', couple.userId);
   }
 }

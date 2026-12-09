@@ -20,6 +20,22 @@ enum CoupleStatus {
   DISCONNECTED
 }
 
+enum UploadPurpose {
+  DRAWING
+  DRAWING_MONO
+  STROKES
+  PHOTO
+  PROFILE
+  COUPLE_PHOTO
+}
+
+enum DrawingKind {
+  FREE
+  TOPIC
+  LOCKSCREEN
+  CHAT
+}
+
 enum Platform {
   IOS
   ANDROID
@@ -38,6 +54,7 @@ model User {
   refreshTokens    RefreshToken[]
   notificationPref NotificationPref?
   memberships      CoupleMember[]
+  drawings         Drawing[]
 }
 
 model AuthIdentity {
@@ -120,6 +137,7 @@ model Couple {
   purgeAfter     DateTime?
   createdAt      DateTime       @default(now())
   members        CoupleMember[]
+  drawings       Drawing[]
 
   @@index([status, purgeAfter])
 }
@@ -137,4 +155,37 @@ model CoupleMember {
 
   @@id([coupleId, userId])
   @@index([userId])
+}
+
+/// presign 으로 발급한 업로드 키. 리소스에 연결되면 attachedAt 기록, 연결 안 된 키는 정리 작업이 삭제
+model Upload {
+  key         String        @id
+  userId      String
+  coupleId    String?
+  purpose     UploadPurpose
+  contentType String
+  createdAt   DateTime      @default(now())
+  attachedAt  DateTime?
+
+  @@index([attachedAt, createdAt])
+  @@index([coupleId])
+}
+
+model Drawing {
+  id           String      @id @default(uuid())
+  coupleId     String
+  authorId     String
+  kind         DrawingKind
+  imageKey     String // 컬러 PNG
+  monoKey      String? // 잠금화면용 흰색 단색 PNG
+  strokesKey   String? // 스트로크 JSON (S3)
+  width        Int?
+  height       Int?
+  topicEntryId String?     @unique
+  createdAt    DateTime    @default(now())
+  couple       Couple      @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  author       User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([coupleId, kind, createdAt])
+  @@index([coupleId, authorId, createdAt])
 }
