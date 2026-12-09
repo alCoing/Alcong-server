@@ -45,6 +45,9 @@ export enum ErrorCode {
   TOPIC_NOT_FOUND = 'TOPIC_NOT_FOUND',
   TOPIC_ALREADY_SUBMITTED = 'TOPIC_ALREADY_SUBMITTED',
   TOPIC_CLOSED = 'TOPIC_CLOSED',
+
+  // 채팅
+  MESSAGE_NOT_FOUND = 'MESSAGE_NOT_FOUND',
 }
 
 interface ErrorDefinition {
@@ -131,4 +134,5 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, ErrorDefinition> = {
     message: 'Already submitted. Submissions cannot be changed',
   },
   [ErrorCode.TOPIC_CLOSED]: { status: HttpStatus.GONE, message: 'Topic deadline has passed' },
+  [ErrorCode.MESSAGE_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Message not found' },
 };
