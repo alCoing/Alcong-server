@@ -77,6 +77,18 @@ describe('Topic reveal secrecy (e2e)', () => {
     expect(home.body.todayTopic).toMatchObject({ status: 'PARTNER_ONLY', partnerSubmitted: true });
     assertClean(home.body);
 
+    // /widgets/snapshot
+    const widget = await http()
+      .get('/v1/widgets/snapshot')
+      .set(...auth(c.a))
+      .expect(200);
+    expect(widget.body.todayTopic).toMatchObject({
+      status: 'PARTNER_ONLY',
+      partnerSubmitted: true,
+      partnerDrawingUrl: null,
+    });
+    assertClean(widget.body);
+
     // 기록·그림 API 로도 우회 불가
     const detail = await http()
       .get(`/v1/topics/history/${today.body.localDate}`)
