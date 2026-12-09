@@ -38,6 +38,18 @@
 - 소켓 `drawing:received` (상대에게, 그림 메타).
 - 푸시 data: `{ type, deeplink, ...ids }` (예: `drawingId`). 연결·해제·탈퇴 푸시(`COUPLE_CONNECTED`, `COUPLE_DISCONNECTED`, `PARTNER_DELETED`) 추가.
 
+## M4 펫 & 경험치
+
+- `GET /v1/pet` → `{ id, species, stage, name, level, exp, expPerLevel, hunger, affection, hatchedAt, today{ feeds, feedLimit, pets, petLimit, xpEarned, xpCap, chatXpCount, chatXpLimit }, nextStage }`.
+- `POST /v1/pet/hatch` (이미 부화 409 `PET_ALREADY_HATCHED`, 사귄 날짜 없으면 400 `COUPLE_INFO_REQUIRED`).
+- `PATCH /v1/pet` `{ name }` (최대 8자, 알이면 400 `PET_NOT_HATCHED`).
+- `POST /v1/pet/feed`, `POST /v1/pet/pet` → 펫 상태. 하루 제한 초과 429 `DAILY_LIMIT_REACHED`.
+- `GET /v1/pet/room` → `{ items[{ id, name, unlockLevel, unlocked, placed }], frames{ count, drawings } }`.
+- `PATCH /v1/pet/room/items/:itemId` `{ placed }` (잠김 403 `ROOM_ITEM_LOCKED`, 없음 404).
+- `GET /v1/pet/xp-rules` → `{ dailyCap, rules[{ kind, label, amount, limit }] }`.
+- `GET /v1/home` 에 `pet` 추가. 온보딩 `DONE` 은 부화 + 이름 후.
+- 소켓: `pet:updated`(펫 상태, 둘 다), `xp:gained`(`{ kind, amount, todayTotal }`).
+
 ## M0 기반
 
 - `GET /v1/health` 추가: `{ status, db, redis }`, 이상 시 503.
