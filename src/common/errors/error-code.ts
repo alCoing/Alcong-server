@@ -32,6 +32,14 @@ export enum ErrorCode {
   INVALID_UPLOAD_KEY = 'INVALID_UPLOAD_KEY',
   UNSUPPORTED_CONTENT_TYPE = 'UNSUPPORTED_CONTENT_TYPE',
   DRAWING_NOT_FOUND = 'DRAWING_NOT_FOUND',
+
+  // 펫
+  PET_ALREADY_HATCHED = 'PET_ALREADY_HATCHED',
+  PET_NOT_HATCHED = 'PET_NOT_HATCHED',
+  COUPLE_INFO_REQUIRED = 'COUPLE_INFO_REQUIRED',
+  DAILY_LIMIT_REACHED = 'DAILY_LIMIT_REACHED',
+  ROOM_ITEM_NOT_FOUND = 'ROOM_ITEM_NOT_FOUND',
+  ROOM_ITEM_LOCKED = 'ROOM_ITEM_LOCKED',
 }
 
 interface ErrorDefinition {
@@ -97,4 +105,19 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, ErrorDefinition> = {
     message: 'Content type is not allowed for this purpose',
   },
   [ErrorCode.DRAWING_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Drawing not found' },
+  [ErrorCode.PET_ALREADY_HATCHED]: { status: HttpStatus.CONFLICT, message: 'Pet already hatched' },
+  [ErrorCode.PET_NOT_HATCHED]: { status: HttpStatus.BAD_REQUEST, message: 'Pet is still an egg' },
+  [ErrorCode.COUPLE_INFO_REQUIRED]: {
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Couple start date is required first',
+  },
+  [ErrorCode.DAILY_LIMIT_REACHED]: {
+    status: HttpStatus.TOO_MANY_REQUESTS,
+    message: 'Daily limit reached',
+  },
+  [ErrorCode.ROOM_ITEM_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Room item not found' },
+  [ErrorCode.ROOM_ITEM_LOCKED]: {
+    status: HttpStatus.FORBIDDEN,
+    message: 'Room item is not unlocked yet',
+  },
 };
