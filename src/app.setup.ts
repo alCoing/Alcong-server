@@ -11,8 +11,10 @@ export const API_PREFIX = 'v1';
 /** main.ts 와 e2e 테스트가 같은 설정을 쓰도록 한 곳에 모은다 */
 export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix(API_PREFIX);
+  const express = app.getHttpAdapter().getInstance() as Express;
+  express.disable('x-powered-by');
   const hops = app.get(AppConfigService).get('TRUST_PROXY_HOPS');
-  if (hops > 0) (app.getHttpAdapter().getInstance() as Express).set('trust proxy', hops);
+  if (hops > 0) express.set('trust proxy', hops);
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

@@ -16,6 +16,7 @@ import { PresenceService } from './presence.service';
 import { coupleIdOfRoom, coupleRoom, RealtimeService, userRoom } from './realtime.service';
 import { SocketRateLimiter } from './socket-rate-limiter';
 import type { WsAck } from './ws-ack';
+import { describeError } from '../../common/logging/describe-error';
 
 export interface SocketData {
   user: AuthUser;
@@ -63,7 +64,7 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection {
     socket.on('disconnecting', () => {
       const coupleIds = [...socket.rooms].flatMap((room) => coupleIdOfRoom(room) ?? []);
       this.presence.disconnected(user.userId, socket.id, coupleIds).catch((e: unknown) => {
-        this.logger.warn(`presence cleanup failed user=${user.userId}: ${String(e)}`);
+        this.logger.warn(`presence cleanup failed user=${user.userId}: ${describeError(e)}`);
       });
     });
     await this.presence.connected(user.userId, socket.id);

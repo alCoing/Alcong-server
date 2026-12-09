@@ -3,6 +3,7 @@ import { ClassConstructor, plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { AppException } from '../../common/errors/app.exception';
 import { ERROR_DEFINITIONS, ErrorCode } from '../../common/errors/error-code';
+import { describeError } from '../../common/logging/describe-error';
 
 export interface WsAck {
   ok: boolean;
@@ -30,7 +31,7 @@ function failure(e: unknown): WsAck {
   if (e instanceof AppException) {
     return { ok: false, error: { code: e.code, message: e.errorMessage, details: e.details } };
   }
-  logger.error(e instanceof Error ? e.stack : String(e));
+  logger.error(describeError(e));
   return {
     ok: false,
     error: {

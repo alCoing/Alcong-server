@@ -24,6 +24,29 @@ describe('validateEnv', () => {
     ]);
   });
 
+  it('rejects weak or example secrets in production', () => {
+    const prod = { ...base, NODE_ENV: 'production' };
+    expect(() => validateEnv(prod)).toThrow(/JWT_ACCESS_SECRET/);
+    expect(() =>
+      validateEnv({
+        ...prod,
+        JWT_ACCESS_SECRET: 'change-me-access-secret-0123456789abcdef',
+        JWT_REFRESH_SECRET: 'r'.repeat(40),
+      }),
+    ).toThrow(/JWT_ACCESS_SECRET/);
+    const same = 's'.repeat(40);
+    expect(() =>
+      validateEnv({ ...prod, JWT_ACCESS_SECRET: same, JWT_REFRESH_SECRET: same }),
+    ).toThrow(/JWT_REFRESH_SECRET/);
+    expect(
+      validateEnv({
+        ...prod,
+        JWT_ACCESS_SECRET: 'a'.repeat(40),
+        JWT_REFRESH_SECRET: 'b'.repeat(40),
+      }).NODE_ENV,
+    ).toBe('production');
+  });
+
   it('throws on missing required values', () => {
     expect(() => validateEnv({})).toThrow(/DATABASE_URL/);
   });

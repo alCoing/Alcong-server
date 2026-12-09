@@ -11,7 +11,7 @@ import { Clock } from '../../common/time/clock';
 import { CANVAS_CONFIG } from '../../config/canvas';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { AppSocket } from '../realtime/realtime.gateway';
-import { canvasRoom, RealtimeService } from '../realtime/realtime.service';
+import { canvasRoom, coupleIdOfCanvasRoom, RealtimeService } from '../realtime/realtime.service';
 import { requireSocketCouple } from '../realtime/socket-couple';
 import { SocketRateLimiter } from '../realtime/socket-rate-limiter';
 import { validatePayload, WsAck, wsAck } from '../realtime/ws-ack';
@@ -60,9 +60,10 @@ export class CanvasGateway {
   @SubscribeMessage('canvas:points')
   points(@ConnectedSocket() socket: AppSocket, @MessageBody() body: unknown): Promise<WsAck> {
     return wsAck(async () => {
-      const couple = await this.joined(socket);
+      const coupleId = this.joinedCanvas(socket);
       this.limit(socket, 'points');
-      this.canvas.relayPoints(couple, await validatePayload(CanvasPointsPayload, body));
+      const payload = await validatePayload(CanvasPointsPayload, body);
+      this.canvas.relayPoints(coupleId, socket.data.user.userId, payload);
     });
   }
 
@@ -96,10 +97,10 @@ export class CanvasGateway {
   @SubscribeMessage('canvas:cursor')
   cursor(@ConnectedSocket() socket: AppSocket, @MessageBody() body: unknown): Promise<WsAck> {
     return wsAck(async () => {
-      const couple = await this.joined(socket);
+      const coupleId = this.joinedCanvas(socket);
       const { x, y } = await validatePayload(CanvasCursorPayload, body);
       this.limit(socket, 'cursor');
-      this.canvas.relayCursor(couple, x, y);
+      this.canvas.relayCursor(coupleId, socket.data.user.userId, x, y);
     });
   }
 
@@ -114,6 +115,18 @@ export class CanvasGateway {
       throw new AppException(ErrorCode.CANVAS_NOT_JOINED);
     }
     return couple;
+  }
+
+  /**
+   * 중계만 하는 고빈도 이벤트(points, cursor)용: DB 대신 소켓이 들어 있는 캔버스 방으로 커플을 판정한다.
+   * 커플 연결이 해제되면 서버가 캔버스 방에서 내보내므로 방 소속이 곧 현재 커플이다.
+   */
+  private joinedCanvas(socket: AppSocket): string {
+    for (const room of socket.rooms) {
+      const coupleId = coupleIdOfCanvasRoom(room);
+      if (coupleId) return coupleId;
+    }
+    throw new AppException(ErrorCode.CANVAS_NOT_JOINED);
   }
 
   private limit(socket: AppSocket, event: keyof typeof CANVAS_CONFIG.rateLimitPerSecond): void {

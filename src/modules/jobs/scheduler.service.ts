@@ -15,6 +15,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { NotifyOnceService } from '../notifications/notify-once.service';
 import { currentStats } from '../pets/pet-math';
 import { TopicsService } from '../topics/topics.service';
+import { describeError } from '../../common/logging/describe-error';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
@@ -49,7 +50,7 @@ export class SchedulerService {
       try {
         await this.processCouple(couple);
       } catch (e) {
-        this.logger.error(`tick failed couple=${couple.id}: ${(e as Error).message}`);
+        this.logger.error(`tick failed couple=${couple.id}: ${describeError(e)}`);
       }
     }
   }
