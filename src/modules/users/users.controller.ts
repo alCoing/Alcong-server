@@ -92,6 +92,7 @@ export class UsersController {
       onboardingState: await this.onboarding.compute(auth.userId),
       deviceId: auth.deviceId,
       couple: await this.couples.summaryFor(auth.userId),
+      providers: await this.users.providers(auth.userId),
     };
   }
 }

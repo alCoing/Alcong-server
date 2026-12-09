@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { User } from '@prisma/client';
+import { AuthProvider, User } from '@prisma/client';
 import { CoupleSummaryDto } from '../../couples/dto/couple.dto';
 
 export enum OnboardingState {
@@ -57,4 +57,12 @@ export class MeResponseDto extends UserDto {
     description: '커플 요약 (미연결 시 null)',
   })
   couple: CoupleSummaryDto | null;
+
+  @ApiProperty({
+    enum: AuthProvider,
+    isArray: true,
+    example: [AuthProvider.KAKAO],
+    description: '연결된 소셜 로그인 (설정 "로그인: 카카오 계정")',
+  })
+  providers: AuthProvider[];
 }
