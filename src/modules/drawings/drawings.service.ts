@@ -6,11 +6,13 @@ import { ErrorCode } from '../../common/errors/error-code';
 import { DEFAULT_PAGE_LIMIT } from '../../common/pagination/cursor-page';
 import { Clock } from '../../common/time/clock';
 import { PrismaService } from '../../prisma/prisma.service';
+import { XpKind } from '../../config/xp';
 import { NotificationType } from '../notifications/notification-types';
 import { NotificationsService } from '../notifications/notifications.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { StorageUrls } from '../storage/storage-urls.service';
 import { UploadsService } from '../storage/uploads.service';
+import { XpService } from '../xp/xp.service';
 import {
   CreateDrawingDto,
   DrawingDto,
@@ -41,6 +43,7 @@ export class DrawingsService {
     private readonly urls: StorageUrls,
     private readonly realtime: RealtimeService,
     private readonly notifications: NotificationsService,
+    private readonly xp: XpService,
   ) {}
 
   /** 그림 탭에서 보내기: 저장 → 상대에게 drawing:received + 푸시 */
@@ -76,7 +79,7 @@ export class DrawingsService {
     });
   }
 
-  /** 상대에게 이벤트 + 푸시(위젯 갱신 트리거) */
+  /** 상대에게 이벤트 + 푸시(위젯 갱신 트리거) + 경험치 +10 */
   async deliver(couple: CoupleContext, drawing: Drawing, view?: DrawingDto): Promise<void> {
     const payload = view ?? (await this.toDto(drawing));
     this.realtime.emitToUser(couple.partnerId, 'drawing:received', payload);
@@ -89,6 +92,12 @@ export class DrawingsService {
       coupleId: couple.coupleId,
       data: { drawingId: drawing.id, kind: drawing.kind },
       deeplink: `alcong://drawings/${drawing.id}`,
+    });
+    await this.xp.grant({
+      coupleId: couple.coupleId,
+      kind: XpKind.DRAWING_SENT,
+      refId: drawing.id,
+      userId: couple.userId,
     });
   }
 
