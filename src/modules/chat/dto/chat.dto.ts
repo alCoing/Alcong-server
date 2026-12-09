@@ -106,3 +106,26 @@ export class ReadStateDto {
   })
   lastReadMessageId: string;
 }
+
+export class LatestChatDto {
+  @ApiProperty({ format: 'uuid' })
+  messageId: string;
+
+  @ApiProperty({ format: 'uuid' })
+  senderId: string;
+
+  @ApiProperty({ enum: MessageType })
+  type: MessageType;
+
+  @ApiProperty({
+    example: '오늘 주제 재밌다 ㅋㅋ',
+    description: '미리보기 문구 (사진·그림은 "사진을 보냈어요" 등, 스티커는 문구)',
+  })
+  preview: string;
+
+  @ApiProperty()
+  createdAt: Date;
+
+  @ApiProperty({ example: 2, description: '내가 안 읽은 상대 메시지 수' })
+  unreadCount: number;
+}

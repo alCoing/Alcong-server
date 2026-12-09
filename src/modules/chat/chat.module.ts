@@ -8,5 +8,6 @@ import { ChatService } from './chat.service';
   imports: [DrawingsModule],
   controllers: [ChatController],
   providers: [ChatService, ChatGateway],
+  exports: [ChatService],
 })
 export class ChatModule {}
