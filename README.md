@@ -4,3 +4,23 @@
 
 - 명세: [`docs/BACKEND_SPEC.md`](docs/BACKEND_SPEC.md)
 - 작업 지침: [`AGENTS.md`](AGENTS.md)
+
+## 로컬 실행
+
+```bash
+cp .env.example .env          # 포트가 겹치면 POSTGRES_PORT 등을 바꾼다
+docker compose up -d          # postgres, redis, s3(SeaweedFS)
+pnpm install
+pnpm prisma migrate dev
+pnpm prisma db seed
+pnpm start:dev                # http://localhost:3000/docs
+```
+
+## 검사
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm test:e2e                 # Docker 필요 (Testcontainers)
+```
