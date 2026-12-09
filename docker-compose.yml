@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: alcong
       POSTGRES_DB: alcong
     ports:
-      - '5432:5432'
+      - '${POSTGRES_PORT:-5432}:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -18,37 +18,37 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - '6379:6379'
+      - '${REDIS_PORT:-6379}:6379'
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 5s
       timeout: 3s
       retries: 10
 
-  minio:
-    image: minio/minio:latest
-    command: server /data --console-address ':9001'
-    environment:
-      MINIO_ROOT_USER: alcong
-      MINIO_ROOT_PASSWORD: alcong-secret
+  # S3 호환 스토리지 (MinIO 공개 이미지 배포 중단으로 SeaweedFS 사용, docs/DECISIONS.md 참고)
+  s3:
+    image: chrislusf/seaweedfs:latest
+    command: server -s3 -dir=/data -s3.port=8333
     ports:
-      - '9000:9000'
-      - '9001:9001'
+      - '8333:8333'
     volumes:
-      - minio-data:/data
+      - s3-data:/data
 
   # 비공개 버킷 생성 (한 번 실행 후 종료)
-  minio-init:
-    image: minio/mc:latest
+  s3-init:
+    image: amazon/aws-cli:latest
     depends_on:
-      - minio
+      - s3
+    environment:
+      AWS_ACCESS_KEY_ID: alcong
+      AWS_SECRET_ACCESS_KEY: alcong-secret
+      AWS_DEFAULT_REGION: us-east-1
     entrypoint: >
       /bin/sh -c "
-      until mc alias set local http://minio:9000 alcong alcong-secret; do sleep 1; done;
-      mc mb --ignore-existing local/alcong;
-      mc anonymous set none local/alcong;
+      until aws --endpoint-url http://s3:8333 s3api list-buckets >/dev/null 2>&1; do sleep 1; done;
+      aws --endpoint-url http://s3:8333 s3api create-bucket --bucket alcong || true;
       "
 
 volumes:
   postgres-data:
-  minio-data:
+  s3-data:
