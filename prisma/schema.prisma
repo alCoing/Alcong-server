@@ -15,6 +15,11 @@ enum AuthProvider {
   GOOGLE
 }
 
+enum CoupleStatus {
+  ACTIVE
+  DISCONNECTED
+}
+
 enum Platform {
   IOS
   ANDROID
@@ -32,6 +37,7 @@ model User {
   devices          Device[]
   refreshTokens    RefreshToken[]
   notificationPref NotificationPref?
+  memberships      CoupleMember[]
 }
 
 model AuthIdentity {
@@ -89,4 +95,46 @@ model NotificationPref {
   anniversary    Boolean @default(true)
   coupleEvents   Boolean @default(true)
   user           User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model InviteCode {
+  code      String    @id // 6자리
+  creatorId String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([creatorId])
+  @@index([expiresAt])
+}
+
+model Couple {
+  id             String         @id @default(uuid())
+  status         CoupleStatus   @default(ACTIVE)
+  startedAt      DateTime?      @db.Date
+  timezone       String         @default("Asia/Seoul")
+  photoKey       String? // 홈 "우리 사진"
+  streak         Int            @default(0)
+  lastStreakDate DateTime?      @db.Date
+  disconnectedAt DateTime?
+  purgeAfter     DateTime?
+  createdAt      DateTime       @default(now())
+  members        CoupleMember[]
+
+  @@index([status, purgeAfter])
+}
+
+model CoupleMember {
+  coupleId           String
+  userId             String
+  nicknameForPartner String? // 최대 10자
+  lastReadMessageId  String?
+  active             Boolean  @default(true) // 해제 시 false
+  joinedAt           DateTime @default(now())
+  couple             Couple   @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // 한 사용자는 활성 커플 1개만: 부분 유니크 인덱스(마이그레이션 SQL)
+
+  @@id([coupleId, userId])
+  @@index([userId])
 }
