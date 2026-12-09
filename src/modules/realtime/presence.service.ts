@@ -98,6 +98,23 @@ export class PresenceService implements BeforeApplicationShutdown {
     if (inCanvas) await this.notifyPartnerDrawing(couple);
   }
 
+  /** 같이 그리기 캔버스 입장/퇴장 */
+  async setCanvas(couple: CoupleContext, socketId: string, inCanvas: boolean): Promise<void> {
+    const canvasKey = key(couple.userId, 'canvas');
+    await this.mutate(
+      couple.userId,
+      (m) => (inCanvas ? m.sadd(canvasKey, socketId) : m.srem(canvasKey, socketId)),
+      [couple.coupleId],
+    );
+  }
+
+  /** 세션이 끝나 캔버스 방이 비었을 때 두 사람의 캔버스 상태를 지운다 */
+  async endCanvas(couple: CoupleContext): Promise<void> {
+    for (const userId of [couple.userId, couple.partnerId]) {
+      await this.mutate(userId, (m) => m.del(key(userId, 'canvas')), [couple.coupleId]);
+    }
+  }
+
   private async notifyPartnerDrawing(couple: CoupleContext): Promise<void> {
     const partner = await this.state(couple.partnerId);
     if (partner.online) return;
