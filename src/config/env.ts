@@ -41,6 +41,11 @@ export const envSchema = z.object({
 
   /** 서비스 계정 JSON 문자열. 비우면 푸시를 로그로만 남긴다 */
   FIREBASE_SERVICE_ACCOUNT_JSON: z.string().optional(),
+
+  /** 부화 시 펫 종 배정 방식 */
+  PET_SPECIES_STRATEGY: z
+    .enum(['MET_DATE', 'BIRTH_MONTH_SUM', 'QUIZ', 'RANDOM'])
+    .default('MET_DATE'),
 });
 
 export type Env = z.infer<typeof envSchema>;
