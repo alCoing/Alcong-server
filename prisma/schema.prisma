@@ -53,6 +53,16 @@ enum TopicType {
   HALF_SPLIT
 }
 
+/// 오늘 기분 (명세 §4.12)
+enum Mood {
+  GOOD
+  FLUTTER
+  CALM
+  TIRED
+  SAD
+  ANGRY
+}
+
 enum Platform {
   IOS
   ANDROID
@@ -72,6 +82,7 @@ model User {
   notificationPref NotificationPref?
   memberships      CoupleMember[]
   drawings         Drawing[]
+  moods            MoodEntry[]
 }
 
 model AuthIdentity {
@@ -310,4 +321,15 @@ model TopicEntry {
   coupleTopic   CoupleTopic @relation(fields: [coupleTopicId], references: [id], onDelete: Cascade)
 
   @@unique([coupleTopicId, userId])
+}
+
+/// 사용자별 하루 1개(수정 가능). localDate 는 커플 시간대 기준
+model MoodEntry {
+  userId    String
+  localDate DateTime @db.Date
+  mood      Mood
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, localDate])
 }
