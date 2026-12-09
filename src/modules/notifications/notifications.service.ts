@@ -1,6 +1,21 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { AppException } from '../../common/errors/app.exception';
+import { ErrorCode } from '../../common/errors/error-code';
+import { Clock } from '../../common/time/clock';
+import { DEFAULT_PAGE_LIMIT } from '../../common/pagination/cursor-page';
 import { PrismaService } from '../../prisma/prisma.service';
-import { NotificationType, PREF_BY_TYPE, TEMPLATES, TemplateParams } from './notification-types';
+import {
+  NotificationPageDto,
+  ListNotificationsQueryDto,
+  NotificationItemDto,
+} from './dto/notification.dto';
+import {
+  NotificationType,
+  PREF_BY_TYPE,
+  PUSH_ONLY_TYPES,
+  TEMPLATES,
+  TemplateParams,
+} from './notification-types';
 import { PushProvider } from './push-provider';
 
 export interface NotifyInput {
@@ -16,8 +31,8 @@ export interface NotifyInput {
 }
 
 /**
- * 알림 발송 창구. 받는 사람의 설정 토글을 확인하고,
- * 문구의 상대 이름은 받는 사람이 정한 애칭으로 치환한다.
+ * 알림 발송 창구. 앱 내 알림 목록에 남기고(PUSH_ONLY_TYPES 제외),
+ * 받는 사람의 설정 토글이 켜져 있으면 푸시. 문구의 상대 이름은 받는 사람이 정한 애칭으로 치환한다.
  */
 @Injectable()
 export class NotificationsService {
@@ -26,6 +41,7 @@ export class NotificationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly push: PushProvider,
+    private readonly clock: Clock,
   ) {}
 
   async notify(input: NotifyInput): Promise<void> {
@@ -54,6 +70,20 @@ export class NotificationsService {
       data: { type: input.type, deeplink, ...input.data },
     };
 
+    if (!PUSH_ONLY_TYPES.has(input.type)) {
+      await this.prisma.notification.create({
+        data: {
+          userId: input.recipientId,
+          type: input.type,
+          title: message.title,
+          body: message.body,
+          deeplink,
+          createdAt: this.clock.now(),
+        },
+      });
+    }
+
+    // 설정 토글은 푸시에만 적용
     const prefKey = PREF_BY_TYPE[input.type];
     const enabled = recipient.notificationPref?.[prefKey] ?? true;
     if (!enabled) return;
@@ -72,6 +102,53 @@ export class NotificationsService {
         data: { pushToken: null },
       });
     }
+  }
+
+  /** 최신순 알림 목록 */
+  async list(userId: string, query: ListNotificationsQueryDto): Promise<NotificationPageDto> {
+    const limit = query.limit ?? DEFAULT_PAGE_LIMIT;
+    const cursor = query.cursor
+      ? await this.prisma.notification.findFirst({ where: { id: query.cursor, userId } })
+      : null;
+    if (query.cursor && !cursor)
+      throw new AppException(ErrorCode.VALIDATION_FAILED, { cursor: 'invalid' });
+    const [rows, unreadCount] = await Promise.all([
+      this.prisma.notification.findMany({
+        where: { userId },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        ...(cursor ? { cursor: { id: cursor.id }, skip: 1 } : {}),
+      }),
+      this.unreadCount(userId),
+    ]);
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+    return {
+      items: page.map((n): NotificationItemDto => ({
+        id: n.id,
+        type: n.type as NotificationType,
+        title: n.title,
+        body: n.body,
+        deeplink: n.deeplink,
+        read: n.readAt !== null,
+        createdAt: n.createdAt,
+      })),
+      nextCursor: hasMore ? page[page.length - 1].id : null,
+      unreadCount,
+    };
+  }
+
+  /** ids 가 없으면 전체 읽음. 내 알림이 아닌 id 는 무시 */
+  async markRead(userId: string, ids?: string[]): Promise<number> {
+    await this.prisma.notification.updateMany({
+      where: { userId, readAt: null, ...(ids ? { id: { in: ids } } : {}) },
+      data: { readAt: this.clock.now() },
+    });
+    return this.unreadCount(userId);
+  }
+
+  private unreadCount(userId: string): Promise<number> {
+    return this.prisma.notification.count({ where: { userId, readAt: null } });
   }
 
   private async partnerName(recipientId: string, coupleId?: string): Promise<string> {
