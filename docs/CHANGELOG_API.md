@@ -38,6 +38,11 @@
 - 소켓 `drawing:received` (상대에게, 그림 메타).
 - 푸시 data: `{ type, deeplink, ...ids }` (예: `drawingId`). 연결·해제·탈퇴 푸시(`COUPLE_CONNECTED`, `COUPLE_DISCONNECTED`, `PARTNER_DELETED`) 추가.
 
+## M7 알림 & 위젯 — 위젯
+
+- `GET /v1/widgets/snapshot` 추가: `{ generatedAt, dayCount, nextAnniversary, partner{ id, displayName }, partnerDrawing{ id, imageUrl, createdAt }?, partnerLockscreen{ id, imageUrl, monoUrl, createdAt }?, todayTopic{ title, status, mySubmitted, partnerSubmitted, deadlineAt, partnerDrawingUrl }, pet{ name, species, stage, hunger, affection } }`. `Cache-Control: private, max-age=60`.
+- `todayTopic.partnerDrawingUrl` 은 둘 다 제출(또는 마감 후 공개)한 뒤에만 값이 있음.
+
 ## M7 알림 & 위젯 — 알림 목록
 
 - `GET /v1/notifications?cursor=&limit=` 추가: `{ items[{ id, type, title, body, deeplink, read, createdAt }], nextCursor, unreadCount }`(최신순). 커플 없어도 가능.

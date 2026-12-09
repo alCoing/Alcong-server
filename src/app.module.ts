@@ -15,6 +15,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { PetCoreModule } from './modules/pets/pet-core.module';
 import { PetsModule } from './modules/pets/pets.module';
 import { TopicsModule } from './modules/topics/topics.module';
+import { WidgetsModule } from './modules/widgets/widgets.module';
 import { XpModule } from './modules/xp/xp.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -45,6 +46,7 @@ import { UsersModule } from './modules/users/users.module';
     MoodsModule,
     ChatModule,
     CanvasModule,
+    WidgetsModule,
     JobsModule,
   ],
 })
