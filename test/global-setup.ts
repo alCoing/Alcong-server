@@ -20,6 +20,7 @@ export default async function globalSetup(): Promise<void> {
   process.env.JWT_REFRESH_SECRET = 'e2e-refresh-secret-0123456789';
 
   execSync('pnpm prisma migrate deploy', { env: process.env, stdio: 'ignore' });
+  execSync('pnpm prisma db seed', { env: process.env, stdio: 'ignore' });
 
   globalThis.__E2E_CONTAINERS__ = [postgres, redis];
 }

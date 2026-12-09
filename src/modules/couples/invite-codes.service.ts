@@ -7,6 +7,7 @@ import { Clock } from '../../common/time/clock';
 import { COUPLE_CONFIG } from '../../config/couple';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationType } from '../notifications/notification-types';
+import { PetStateService } from '../pets/pet-state.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { CouplesService } from './couples.service';
@@ -36,6 +37,7 @@ export class InviteCodesService {
     private readonly couples: CouplesService,
     private readonly realtime: RealtimeService,
     private readonly notifications: NotificationsService,
+    private readonly petState: PetStateService,
   ) {}
 
   /** 새 코드 생성. 사용자당 활성 코드 1개(이전 코드 무효) */
@@ -140,6 +142,8 @@ export class InviteCodesService {
           },
         },
       });
+      // 연결 직후 알 상태 펫 생성
+      await this.petState.ensurePet(couple.id, tx);
       await tx.inviteCode.update({ where: { code }, data: { usedAt: now } });
       await tx.inviteCode.deleteMany({
         where: { creatorId: { in: ids }, usedAt: null },
