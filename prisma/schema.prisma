@@ -36,6 +36,18 @@ enum DrawingKind {
   CHAT
 }
 
+enum PetSpecies {
+  ALKONG
+  DALKONG
+  KONGKONG
+}
+
+enum PetStage {
+  EGG
+  BABY
+  ADULT
+}
+
 enum Platform {
   IOS
   ANDROID
@@ -126,18 +138,22 @@ model InviteCode {
 }
 
 model Couple {
-  id             String         @id @default(uuid())
-  status         CoupleStatus   @default(ACTIVE)
-  startedAt      DateTime?      @db.Date
-  timezone       String         @default("Asia/Seoul")
+  id             String           @id @default(uuid())
+  status         CoupleStatus     @default(ACTIVE)
+  startedAt      DateTime?        @db.Date
+  timezone       String           @default("Asia/Seoul")
   photoKey       String? // 홈 "우리 사진"
-  streak         Int            @default(0)
-  lastStreakDate DateTime?      @db.Date
+  streak         Int              @default(0)
+  lastStreakDate DateTime?        @db.Date
   disconnectedAt DateTime?
   purgeAfter     DateTime?
-  createdAt      DateTime       @default(now())
+  createdAt      DateTime         @default(now())
   members        CoupleMember[]
   drawings       Drawing[]
+  pet            Pet?
+  dailyActions   PetDailyAction[]
+  xpEvents       XpEvent[]
+  roomItems      CoupleRoomItem[]
 
   @@index([status, purgeAfter])
 }
@@ -188,4 +204,65 @@ model Drawing {
 
   @@index([coupleId, kind, createdAt])
   @@index([coupleId, authorId, createdAt])
+}
+
+model Pet {
+  id                 String      @id @default(uuid())
+  coupleId           String      @unique
+  species            PetSpecies? // 부화 전 null
+  stage              PetStage    @default(EGG)
+  name               String? // 최대 8자
+  level              Int         @default(1)
+  exp                Int         @default(0)
+  hunger             Int         @default(20)
+  affection          Int         @default(50)
+  statsUpdatedAt     DateTime    @default(now())
+  hatchedAt          DateTime?
+  lastHungryPushDate DateTime?   @db.Date // 배고픔 푸시 하루 1회
+  couple             Couple      @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+}
+
+/// 하루 행동 제한·경험치 집계 (커플 시간대 기준 날짜)
+model PetDailyAction {
+  coupleId    String
+  localDate   DateTime @db.Date
+  feeds       Int      @default(0) // 최대 3
+  pets        Int      @default(0) // 최대 5
+  xpEarned    Int      @default(0) // 하루 상한 150
+  chatXpCount Int      @default(0) // 최대 5
+  couple      Couple   @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@id([coupleId, localDate])
+}
+
+/// 경험치 지급 기록. 유니크 제약으로 같은 이벤트 중복 지급 방지(멱등)
+model XpEvent {
+  id        String   @id @default(uuid())
+  coupleId  String
+  userId    String? // 행동한 사람 (둘 다 같은 날 활동 판정)
+  kind      String // TOPIC_BOTH, STREAK_BONUS, DRAWING_SENT, CHAT, FEED, PET, BOTH_ACTIVE
+  refId     String // 관련 리소스 ID (NULL 은 유니크 비교가 안 되므로 필수)
+  localDate DateTime @db.Date
+  amount    Int
+  createdAt DateTime @default(now())
+  couple    Couple   @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@unique([coupleId, kind, refId, localDate])
+  @@index([coupleId, localDate])
+}
+
+/// 펫 방 꾸미기 카탈로그
+model RoomItem {
+  id          String @id // 예: ROUND_RUG, MUSHROOM_LAMP, SMALL_SOFA
+  name        String
+  unlockLevel Int    @default(1)
+}
+
+model CoupleRoomItem {
+  coupleId String
+  itemId   String
+  placed   Boolean @default(false)
+  couple   Couple  @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@id([coupleId, itemId])
 }
