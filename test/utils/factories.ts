@@ -20,7 +20,10 @@ export interface CreateUserOptions {
 }
 
 /** 가짜 소셜 로그인으로 사용자 생성 + 토큰 발급 */
-export async function createUser(ctx: TestContext, opts: CreateUserOptions = {}): Promise<TestUser> {
+export async function createUser(
+  ctx: TestContext,
+  opts: CreateUserOptions = {},
+): Promise<TestUser> {
   const name = opts.name ?? `user-${randomUUID().slice(0, 6)}`;
   const res = await request(ctx.app.getHttpServer())
     .post('/v1/auth/login')

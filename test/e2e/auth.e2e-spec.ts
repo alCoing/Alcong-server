@@ -82,7 +82,10 @@ describe('Auth (e2e)', () => {
       await http().get('/v1/me').set('Authorization', `Bearer ${res.body.accessToken}`).expect(200);
 
       // 새 토큰으로 다시 회전 가능
-      await http().post('/v1/auth/refresh').send({ refreshToken: res.body.refreshToken }).expect(201);
+      await http()
+        .post('/v1/auth/refresh')
+        .send({ refreshToken: res.body.refreshToken })
+        .expect(201);
     });
 
     it('revokes every session of the user when an old refresh token is reused', async () => {
@@ -108,7 +111,10 @@ describe('Auth (e2e)', () => {
 
     it('rejects unknown and expired refresh tokens', async () => {
       const user = await createUser(ctx);
-      const unknown = await http().post('/v1/auth/refresh').send({ refreshToken: 'nope' }).expect(401);
+      const unknown = await http()
+        .post('/v1/auth/refresh')
+        .send({ refreshToken: 'nope' })
+        .expect(401);
       expect(unknown.body.error.code).toBe('INVALID_REFRESH_TOKEN');
 
       ctx.clock.advanceDays(31);
@@ -130,7 +136,10 @@ describe('Auth (e2e)', () => {
     it('expires after 15 minutes', async () => {
       const user = await createUser(ctx);
       ctx.clock.advanceMinutes(16);
-      await http().get('/v1/me').set(...auth(user)).expect(401);
+      await http()
+        .get('/v1/me')
+        .set(...auth(user))
+        .expect(401);
       ctx.clock.advanceMinutes(-16);
     });
   });
@@ -138,7 +147,10 @@ describe('Auth (e2e)', () => {
   describe('POST /auth/logout', () => {
     it('revokes the device refresh token and deactivates its push token', async () => {
       const user = await createUser(ctx);
-      await http().post('/v1/auth/logout').set(...auth(user)).expect(204);
+      await http()
+        .post('/v1/auth/logout')
+        .set(...auth(user))
+        .expect(204);
 
       await http().post('/v1/auth/refresh').send({ refreshToken: user.refreshToken }).expect(401);
       const device = await ctx.prisma.device.findUniqueOrThrow({ where: { id: user.deviceId } });
