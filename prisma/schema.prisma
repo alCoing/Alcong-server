@@ -192,6 +192,7 @@ model Couple {
   roomItems      CoupleRoomItem[]
   topics         CoupleTopic[]
   messages       Message[]
+  canvasSessions CanvasSession[]
 
   @@index([status, purgeAfter])
 }
@@ -386,4 +387,35 @@ model MessageReaction {
   message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
 
   @@id([messageId, userId])
+}
+
+/// 같이 그리기 세션. 커플당 진행 중(active) 세션 최대 1개: 부분 유니크 인덱스(마이그레이션 SQL)
+model CanvasSession {
+  id        String         @id @default(uuid())
+  coupleId  String
+  active    Boolean        @default(true)
+  createdAt DateTime       @default(now())
+  endedAt   DateTime?
+  /// 보내기로 만든 FREE 그림
+  drawingId String?
+  couple    Couple         @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  strokes   CanvasStroke[]
+
+  @@index([coupleId])
+}
+
+/// 완성된 스트로크(canvas:stroke_end). 중계 중인 좌표(canvas:points)는 저장하지 않는다
+model CanvasStroke {
+  id        String        @id // 클라이언트 생성 UUID(멱등)
+  /// 그린 순서(스냅샷 정렬)
+  seq       Int           @unique @default(autoincrement())
+  sessionId String
+  authorId  String
+  data      Json // { color, width, points: [[x,y,t],...] }
+  /// 실행 취소 또는 전체 지우기
+  undone    Boolean       @default(false)
+  createdAt DateTime      @default(now())
+  session   CanvasSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, seq])
 }
