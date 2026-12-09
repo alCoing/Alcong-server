@@ -33,12 +33,8 @@ export const PREF_BY_TYPE = {
   PARTNER_DELETED: 'coupleEvents',
 } as const satisfies Record<NotificationType, string>;
 
-/**
- * 앱 내 알림 목록에 남기지 않는 종류. 채팅은 채팅방 안 읽음 표시가 있고,
- * "그리는 중" 은 그 순간에만 의미가 있다.
- */
+/** 앱 내 알림 목록에 남기지 않는 종류. "그리는 중" 은 그 순간에만 의미가 있다. */
 export const PUSH_ONLY_TYPES: ReadonlySet<NotificationType> = new Set([
-  NotificationType.CHAT_MESSAGE,
   NotificationType.PARTNER_DRAWING,
 ]);
 
