@@ -36,6 +36,25 @@ export class RealtimeService {
     (exceptUserId ? target.except(userRoom(exceptUserId)) : target).emit(event, payload);
   }
 
+  /** 캔버스 방에 보낸다. exceptSocketId 는 보낸 소켓 제외, exceptUserId 는 그 사용자의 모든 기기 제외 */
+  emitToCanvas(
+    coupleId: string,
+    event: string,
+    payload: unknown,
+    except: { socketId?: string; userId?: string } = {},
+  ): void {
+    if (!this.server) return;
+    const excluded = [except.socketId, except.userId ? userRoom(except.userId) : undefined].filter(
+      (room): room is string => room !== undefined,
+    );
+    this.server.to(canvasRoom(coupleId)).except(excluded).emit(event, payload);
+  }
+
+  /** 캔버스 방을 비운다 (세션 종료) */
+  closeCanvas(coupleId: string): void {
+    this.server?.in(canvasRoom(coupleId)).socketsLeave(canvasRoom(coupleId));
+  }
+
   /** 두 사용자의 모든 소켓을 커플 방에 넣는다 */
   joinCouple(coupleId: string, userIds: string[]): void {
     for (const userId of userIds) {
