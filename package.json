@@ -16,7 +16,8 @@
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "test": "jest --config jest.config.ts",
-    "test:e2e": "jest --config test/jest-e2e.config.ts --runInBand"
+    "test:e2e": "jest --config test/jest-e2e.config.ts --runInBand",
+    "load:socket": "tsx scripts/load/socket-load.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
