@@ -38,6 +38,11 @@
 - 소켓 `drawing:received` (상대에게, 그림 메타).
 - 푸시 data: `{ type, deeplink, ...ids }` (예: `drawingId`). 연결·해제·탈퇴 푸시(`COUPLE_CONNECTED`, `COUPLE_DISCONNECTED`, `PARTNER_DELETED`) 추가.
 
+## M8 운영 준비 — 정리 작업
+
+- API 변경 없음. 해제 후 30일 지난 커플 데이터·파일, 24시간 지난 미사용 업로드 키, 90일 지난 앱 내 알림, 만료 초대 코드가 자동 삭제됨.
+- 비정상 종료로 남은 "접속 중" 상태가 매시 정리되며 이때 `presence:update` 가 올 수 있음.
+
 ## M7 알림 & 위젯 — 위젯
 
 - `GET /v1/widgets/snapshot` 추가: `{ generatedAt, dayCount, nextAnniversary, partner{ id, displayName }, partnerDrawing{ id, imageUrl, createdAt }?, partnerLockscreen{ id, imageUrl, monoUrl, createdAt }?, todayTopic{ title, status, mySubmitted, partnerSubmitted, deadlineAt, partnerDrawingUrl }, pet{ name, species, stage, hunger, affection } }`. `Cache-Control: private, max-age=60`.
