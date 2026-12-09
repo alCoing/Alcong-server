@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { auth, createUser, TestUser } from '../utils/factories';
+import { auth, createUser, renewTokens, TestUser } from '../utils/factories';
 import { socketClient } from '../utils/socket-client';
 import { createTestApp, resetState, TestContext } from '../utils/test-app';
 
@@ -21,15 +21,24 @@ describe('Couple invite (e2e)', () => {
   });
 
   const createCode = async (user: TestUser): Promise<string> => {
-    const res = await http().post('/v1/couple/invite-codes').set(...auth(user)).expect(201);
+    const res = await http()
+      .post('/v1/couple/invite-codes')
+      .set(...auth(user))
+      .expect(201);
     return res.body.code as string;
   };
   const join = (user: TestUser, code: string) =>
-    http().post('/v1/couple/join').set(...auth(user)).send({ code });
+    http()
+      .post('/v1/couple/join')
+      .set(...auth(user))
+      .send({ code });
 
   it('creates a 6-char code without confusing characters, valid 24h', async () => {
     const user = await createUser(ctx);
-    const res = await http().post('/v1/couple/invite-codes').set(...auth(user)).expect(201);
+    const res = await http()
+      .post('/v1/couple/invite-codes')
+      .set(...auth(user))
+      .expect(201);
     expect(res.body.code).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
     expect(new Date(res.body.expiresAt).toISOString()).toBe('2026-12-11T03:00:00.000Z');
   });
@@ -40,7 +49,10 @@ describe('Couple invite (e2e)', () => {
     const second = await createCode(user);
     expect(second).not.toBe(first);
 
-    const current = await http().get('/v1/couple/invite-codes/current').set(...auth(user)).expect(200);
+    const current = await http()
+      .get('/v1/couple/invite-codes/current')
+      .set(...auth(user))
+      .expect(200);
     expect(current.body.code).toBe(second);
 
     const other = await createUser(ctx);
@@ -50,7 +62,10 @@ describe('Couple invite (e2e)', () => {
 
   it('returns 404 when there is no active code', async () => {
     const user = await createUser(ctx);
-    await http().get('/v1/couple/invite-codes/current').set(...auth(user)).expect(404);
+    await http()
+      .get('/v1/couple/invite-codes/current')
+      .set(...auth(user))
+      .expect(404);
   });
 
   it('connects two users and notifies the code creator in realtime', async () => {
@@ -68,7 +83,10 @@ describe('Couple invite (e2e)', () => {
     expect(event.partner.id).toBe(b.userId);
     socketA.close();
 
-    const me = await http().get('/v1/me').set(...auth(b)).expect(200);
+    const me = await http()
+      .get('/v1/me')
+      .set(...auth(b))
+      .expect(200);
     expect(me.body.onboardingState).toBe('NEED_COUPLE_INFO');
   });
 
@@ -77,6 +95,7 @@ describe('Couple invite (e2e)', () => {
     const b = await createUser(ctx);
     const code = await createCode(a);
     ctx.clock.advanceHours(24);
+    renewTokens(ctx, b);
     const res = await join(b, code).expect(410);
     expect(res.body.error.code).toBe('CODE_EXPIRED');
     expect(res.body.error.details).toMatchObject({ failedAttempts: 1, maxAttempts: 5 });
@@ -133,7 +152,10 @@ describe('Couple invite (e2e)', () => {
 
     // 상대가 이미 연결됨
     const d = await createUser(ctx);
-    const codeA2 = await http().post('/v1/couple/invite-codes').set(...auth(a)).expect(409);
+    const codeA2 = await http()
+      .post('/v1/couple/invite-codes')
+      .set(...auth(a))
+      .expect(409);
     expect(codeA2.body.error.code).toBe('ALREADY_COUPLED');
     const theirs = await join(d, codeA).expect(409);
     expect(theirs.body.error.code).toBe('ALREADY_COUPLED');
