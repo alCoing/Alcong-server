@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Prisma, User } from '@prisma/client';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
+import { StorageUrls } from '../storage/storage-urls.service';
 import { DevicesService } from '../users/devices.service';
 import { UserDto } from '../users/dto/user.dto';
 import { OnboardingService } from '../users/onboarding.service';
@@ -21,6 +22,7 @@ export class AuthService {
     private readonly refreshTokens: RefreshTokenService,
     private readonly devices: DevicesService,
     private readonly onboarding: OnboardingService,
+    private readonly urls: StorageUrls,
   ) {}
 
   async login(dto: LoginDto): Promise<LoginResponseDto> {
@@ -38,7 +40,7 @@ export class AuthService {
       accessToken: access.token,
       accessTokenExpiresAt: access.expiresAt,
       refreshToken,
-      user: UserDto.from(user),
+      user: UserDto.from(user, await this.urls.get(user.profileImageKey)),
       onboardingState: await this.onboarding.compute(user.id),
     };
   }

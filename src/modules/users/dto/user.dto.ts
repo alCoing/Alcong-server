@@ -19,6 +19,9 @@ export class UserDto {
   @ApiProperty({ nullable: true, type: String, example: null })
   profileImageKey: string | null;
 
+  @ApiProperty({ nullable: true, type: String, description: '프로필 이미지 presigned URL' })
+  profileImageUrl: string | null;
+
   @ApiProperty({ example: 'Asia/Seoul' })
   timezone: string;
 
@@ -28,11 +31,12 @@ export class UserDto {
   @ApiProperty()
   createdAt: Date;
 
-  static from(user: User): UserDto {
+  static from(user: User, profileImageUrl: string | null): UserDto {
     return {
       id: user.id,
       name: user.name,
       profileImageKey: user.profileImageKey,
+      profileImageUrl,
       timezone: user.timezone,
       topicAlarmTime: user.topicAlarmTime,
       createdAt: user.createdAt,
