@@ -48,6 +48,11 @@ export enum ErrorCode {
 
   // 채팅
   MESSAGE_NOT_FOUND = 'MESSAGE_NOT_FOUND',
+
+  // 같이 그리기
+  CANVAS_SESSION_NOT_FOUND = 'CANVAS_SESSION_NOT_FOUND',
+  CANVAS_NOT_JOINED = 'CANVAS_NOT_JOINED',
+  STROKE_NOT_FOUND = 'STROKE_NOT_FOUND',
 }
 
 interface ErrorDefinition {
@@ -135,4 +140,13 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, ErrorDefinition> = {
   },
   [ErrorCode.TOPIC_CLOSED]: { status: HttpStatus.GONE, message: 'Topic deadline has passed' },
   [ErrorCode.MESSAGE_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Message not found' },
+  [ErrorCode.CANVAS_SESSION_NOT_FOUND]: {
+    status: HttpStatus.NOT_FOUND,
+    message: 'No active canvas session',
+  },
+  [ErrorCode.CANVAS_NOT_JOINED]: {
+    status: HttpStatus.CONFLICT,
+    message: 'Join the canvas first (canvas:join)',
+  },
+  [ErrorCode.STROKE_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Stroke not found' },
 };

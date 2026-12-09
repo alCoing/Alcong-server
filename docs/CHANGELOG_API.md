@@ -38,6 +38,21 @@
 - 소켓 `drawing:received` (상대에게, 그림 메타).
 - 푸시 data: `{ type, deeplink, ...ids }` (예: `drawingId`). 연결·해제·탈퇴 푸시(`COUPLE_CONNECTED`, `COUPLE_DISCONNECTED`, `PARTNER_DELETED`) 추가.
 
+## M6 실시간 — 같이 그리기
+
+- `POST /v1/canvas/session` 추가: 진행 중 세션 가져오기/만들기 → `{ id, createdAt, strokes }`.
+- `POST /v1/canvas/session/send` 추가: `{ imageKey, strokesKey?, width?, height? }` → FREE 그림(상대 `drawing:received`·푸시, 경험치 +10), 세션 종료.
+- 스트로크 형식: `{ id, authorId, color, width, points: [[x, y, t], ...] }`.
+- 소켓 C→S `canvas:join`(ack `{ ok, sessionId }`) → S→C `canvas:snapshot { sessionId, strokes }`. `canvas:leave`.
+- 소켓 C→S `canvas:points { strokeId, points, color, width }` → 상대에게 S→C `canvas:points`(+`userId`), 저장 안 함, 초당 60.
+- 소켓 C→S `canvas:stroke_end { strokeId, points, color, width }` → 저장 후 S→C `canvas:stroke_end`(스트로크 형식). 같은 `strokeId` 재전송은 무시.
+- 소켓 C→S `canvas:undo { strokeId }`(내 것만, 아니면 `STROKE_NOT_FOUND`) → S→C `canvas:undo { strokeId, userId }`.
+- 소켓 C→S `canvas:clear` → S→C `canvas:clear { userId }`.
+- 소켓 C→S `canvas:cursor { x, y }` → 상대에게 S→C `canvas:cursor { userId, x, y }`, 초당 30.
+- 소켓 S→C `canvas:ended { sessionId, drawingId }`: 보내기 후, 캔버스 방에서 자동 퇴장.
+- `presence:update` 의 `inCanvas` 가 캔버스 입장/퇴장을 반영.
+- 에러 코드 `CANVAS_SESSION_NOT_FOUND`(404), `CANVAS_NOT_JOINED`(409), `STROKE_NOT_FOUND`(404) 추가.
+
 ## M6 실시간 — 채팅
 
 - `POST /v1/chat/messages` 추가: `{ clientMessageId, type, text?, photoKey?, drawingId?, sticker? }` → 메시지. 같은 `clientMessageId` 는 기존 메시지 반환.
