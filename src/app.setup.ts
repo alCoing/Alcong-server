@@ -2,6 +2,8 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AllExceptionsFilter } from './common/errors/all-exceptions.filter';
 import { ErrorResponseDto } from './common/errors/error-response.dto';
+import { AppConfigService } from './config/app-config.service';
+import { RedisIoAdapter } from './modules/realtime/redis-io.adapter';
 
 export const API_PREFIX = 'v1';
 
@@ -17,6 +19,14 @@ export function configureApp(app: INestApplication): void {
   );
   app.useGlobalFilters(new AllExceptionsFilter());
   app.enableShutdownHooks();
+  setupRealtime(app);
+}
+
+/** Socket.IO 에 Redis adapter 연결 (다중 인스턴스 지원) */
+export function setupRealtime(app: INestApplication): void {
+  const adapter = new RedisIoAdapter(app, app.get(AppConfigService).get('REDIS_URL'));
+  adapter.connect();
+  app.useWebSocketAdapter(adapter);
 }
 
 export function setupSwagger(app: INestApplication): void {
