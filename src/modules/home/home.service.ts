@@ -7,6 +7,7 @@ import { CouplesService } from '../couples/couples.service';
 import { DrawingsService } from '../drawings/drawings.service';
 import { PetStateService } from '../pets/pet-state.service';
 import { StorageUrls } from '../storage/storage-urls.service';
+import { TopicsService } from '../topics/topics.service';
 import { HomeDto } from './home.dto';
 
 /** 홈 화면 한 번에 */
@@ -18,14 +19,16 @@ export class HomeService {
     private readonly drawings: DrawingsService,
     private readonly urls: StorageUrls,
     private readonly petState: PetStateService,
+    private readonly topics: TopicsService,
   ) {}
 
   async get(couple: CoupleContext): Promise<HomeDto> {
     const loaded = await this.couples.load(couple.coupleId);
-    const [info, partnerLatestDrawing, pet] = await Promise.all([
+    const [info, partnerLatestDrawing, pet, todayTopic] = await Promise.all([
       this.couples.toDto(loaded, couple.userId),
       this.drawings.latestFromPartner(couple, DrawingKind.FREE),
       this.petState.view(couple.coupleId),
+      this.topics.homeSummary(couple),
     ]);
     const me = loaded.members.find((m) => m.userId === couple.userId)!.user;
 
@@ -43,6 +46,7 @@ export class HomeService {
       couplePhotoUrl: info.photoUrl,
       partnerLatestDrawing,
       pet,
+      todayTopic,
     };
   }
 }

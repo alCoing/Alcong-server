@@ -46,6 +46,12 @@ export const envSchema = z.object({
   PET_SPECIES_STRATEGY: z
     .enum(['MET_DATE', 'BIRTH_MONTH_SUM', 'QUIZ', 'RANDOM'])
     .default('MET_DATE'),
+
+  /** 예약 작업 스케줄 등록 여부 (테스트에서는 끔) */
+  JOBS_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
 });
 
 export type Env = z.infer<typeof envSchema>;

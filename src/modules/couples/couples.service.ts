@@ -12,6 +12,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { StorageUrls } from '../storage/storage-urls.service';
 import { UploadsService } from '../storage/uploads.service';
+import { effectiveStreak } from '../topics/topic-rules';
 import { dayCount, nextAnniversary } from './anniversary';
 import { CoupleDto, CoupleSummaryDto, PartnerDeviceDto, UpdateCoupleDto } from './dto/couple.dto';
 
@@ -184,7 +185,11 @@ export class CouplesService {
       nextAnniversary: startedAt ? nextAnniversary(startedAt, today) : null,
       photoKey: couple.photoKey,
       photoUrl: await this.urls.get(couple.photoKey),
-      streak: couple.streak,
+      streak: effectiveStreak(
+        couple.lastStreakDate ? dbToLocalDate(couple.lastStreakDate) : null,
+        couple.streak,
+        today,
+      ),
       timezone: couple.timezone,
       createdAt: couple.createdAt,
     };

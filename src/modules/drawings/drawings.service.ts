@@ -12,6 +12,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { StorageUrls } from '../storage/storage-urls.service';
 import { UploadsService } from '../storage/uploads.service';
+import { isPartnerEntryVisible } from '../topics/topic-rules';
 import { XpService } from '../xp/xp.service';
 import {
   CreateDrawingDto,
@@ -125,14 +126,23 @@ export class DrawingsService {
 
   async get(couple: CoupleContext, id: string): Promise<DrawingDto> {
     const drawing = await this.prisma.drawing.findFirst({
-      where: {
-        id,
-        coupleId: couple.coupleId,
-        OR: [{ kind: { in: [...BROWSABLE_KINDS, DrawingKind.CHAT] } }, { authorId: couple.userId }],
-      },
+      where: { id, coupleId: couple.coupleId },
     });
-    if (!drawing) throw new AppException(ErrorCode.DRAWING_NOT_FOUND);
+    if (!drawing || !(await this.canView(couple, drawing))) {
+      throw new AppException(ErrorCode.DRAWING_NOT_FOUND);
+    }
     return this.toDto(drawing);
+  }
+
+  /** 상대의 TOPIC 그림은 동시 공개 규칙을 통과해야만 보인다 */
+  private async canView(couple: CoupleContext, drawing: Drawing): Promise<boolean> {
+    if (drawing.kind !== DrawingKind.TOPIC || drawing.authorId === couple.userId) return true;
+    if (!drawing.topicEntryId) return false;
+    const entry = await this.prisma.topicEntry.findUnique({
+      where: { id: drawing.topicEntryId },
+      include: { coupleTopic: true },
+    });
+    return !!entry && isPartnerEntryVisible(entry.coupleTopic, this.clock.now());
   }
 
   /** 상대가 보낸 최신 그림 (홈·위젯) */

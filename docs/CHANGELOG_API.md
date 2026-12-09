@@ -38,6 +38,19 @@
 - 소켓 `drawing:received` (상대에게, 그림 메타).
 - 푸시 data: `{ type, deeplink, ...ids }` (예: `drawingId`). 연결·해제·탈퇴 푸시(`COUPLE_CONNECTED`, `COUPLE_DISCONNECTED`, `PARTNER_DELETED`) 추가.
 
+## M5 오늘의 주제
+
+- `GET /v1/topics/today` → `{ id, localDate, title, type, deadlineAt, remainingSeconds, status, myEntry, partner{ submitted, submittedAt }, partnerDrawing }`. `partnerDrawing` 은 둘 다 제출한 뒤에만.
+- `status`: `NOT_STARTED | MINE_ONLY | PARTNER_ONLY | BOTH | EXPIRED_ONE | EXPIRED_NONE`.
+- `POST /v1/topics/today/entries` `{ drawing: { imageKey, strokesKey?, width?, height? } }` → 오늘의 주제. 재제출 409 `TOPIC_ALREADY_SUBMITTED`, 마감 후 410 `TOPIC_CLOSED`.
+- `GET /v1/topics/week` → `{ days[{ date, status: BOTH|ONE|NONE, isToday }] }` (월~일).
+- `GET /v1/topics/history?month=YYYY-MM` → `{ days[{ date, status, topicTitle }] }`.
+- `GET /v1/topics/history/:localDate` → `{ id, localDate, title, type, status, entries[{ userId, submitted, submittedAt, drawing }] }` (나, 상대 순).
+- `GET /v1/home` 에 `todayTopic{ title, status, deadlineAt, remainingSeconds, mySubmitted, partnerSubmitted }` 추가. `streak` 은 끊기면 0.
+- `GET /v1/pet/room` 의 `frames.drawings` 에 최근 둘 다 완료한 주제(`{ localDate, topicTitle, imageUrls }`).
+- 소켓: `topic:partner_submitted`(`{ submittedAt }`만), `topic:revealed`(`{ coupleTopicId, localDate, drawings }`).
+- 푸시: `TOPIC_ARRIVED`(사용자 알림 시각), `TOPIC_PARTNER_SUBMITTED`, `TOPIC_DEADLINE_SOON`(마감 2시간 전 미제출자), `TOPIC_REVEALED`, `ANNIVERSARY`(09:00), `PET_HUNGRY`(배고픔 70%, 하루 1회).
+
 ## M4 펫 & 경험치
 
 - `GET /v1/pet` → `{ id, species, stage, name, level, exp, expPerLevel, hunger, affection, hatchedAt, today{ feeds, feedLimit, pets, petLimit, xpEarned, xpCap, chatXpCount, chatXpLimit }, nextStage }`.

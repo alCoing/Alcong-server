@@ -1,0 +1,55 @@
+import { BullModule, InjectQueue } from '@nestjs/bullmq';
+import { Module, OnApplicationBootstrap } from '@nestjs/common';
+import { Queue } from 'bullmq';
+import { AppConfigService } from '../../config/app-config.service';
+import { TopicsModule } from '../topics/topics.module';
+import { JobName, JobsProcessor, SCHEDULER_QUEUE } from './jobs.processor';
+import { SchedulerService } from './scheduler.service';
+
+function redisConnection(url: string) {
+  const parsed = new URL(url);
+  return {
+    host: parsed.hostname,
+    port: Number(parsed.port || 6379),
+    username: parsed.username || undefined,
+    password: parsed.password || undefined,
+    db: parsed.pathname.length > 1 ? Number(parsed.pathname.slice(1)) : 0,
+    tls: parsed.protocol === 'rediss:' ? {} : undefined,
+  };
+}
+
+@Module({
+  imports: [
+    BullModule.forRootAsync({
+      inject: [AppConfigService],
+      useFactory: (config: AppConfigService) => ({
+        connection: redisConnection(config.get('REDIS_URL')),
+        prefix: 'alcong',
+      }),
+    }),
+    BullModule.registerQueue({
+      name: SCHEDULER_QUEUE,
+      defaultJobOptions: { removeOnComplete: 100, removeOnFail: 500 },
+    }),
+    TopicsModule,
+  ],
+  providers: [SchedulerService, JobsProcessor],
+  exports: [SchedulerService],
+})
+export class JobsModule implements OnApplicationBootstrap {
+  constructor(
+    @InjectQueue(SCHEDULER_QUEUE) private readonly queue: Queue,
+    private readonly config: AppConfigService,
+  ) {}
+
+  /** 반복 작업 등록 (여러 인스턴스가 등록해도 스케줄러 ID 로 하나만 유지) */
+  async onApplicationBootstrap(): Promise<void> {
+    if (!this.config.get('JOBS_ENABLED')) return;
+    await this.queue.upsertJobScheduler(JobName.TICK, { every: 60_000 }, { name: JobName.TICK });
+    await this.queue.upsertJobScheduler(
+      JobName.PET_HUNGER,
+      { pattern: '0 * * * *' },
+      { name: JobName.PET_HUNGER },
+    );
+  }
+}

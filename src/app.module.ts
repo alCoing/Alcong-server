@@ -7,9 +7,11 @@ import { CouplesModule } from './modules/couples/couples.module';
 import { DrawingsModule } from './modules/drawings/drawings.module';
 import { HealthModule } from './modules/health/health.module';
 import { HomeModule } from './modules/home/home.module';
+import { JobsModule } from './modules/jobs/jobs.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PetCoreModule } from './modules/pets/pet-core.module';
 import { PetsModule } from './modules/pets/pets.module';
+import { TopicsModule } from './modules/topics/topics.module';
 import { XpModule } from './modules/xp/xp.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -36,6 +38,8 @@ import { UsersModule } from './modules/users/users.module';
     DrawingsModule,
     HomeModule,
     PetsModule,
+    TopicsModule,
+    JobsModule,
   ],
 })
 export class AppModule {}

@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { AnniversaryDto } from '../couples/dto/couple.dto';
 import { DrawingDto } from '../drawings/dto/drawing.dto';
 import { PetDto } from '../pets/dto/pet.dto';
+import { HomeTopicDto } from '../topics/dto/topic.dto';
 
 export class HomeMeDto {
   @ApiProperty({ format: 'uuid' })
@@ -56,4 +57,7 @@ export class HomeDto {
 
   @ApiProperty({ type: PetDto, description: '펫 요약 + 오늘 행동 횟수' })
   pet: PetDto;
+
+  @ApiProperty({ type: HomeTopicDto, description: '오늘의 주제 요약 + 남은 시간 (그림 없음)' })
+  todayTopic: HomeTopicDto;
 }

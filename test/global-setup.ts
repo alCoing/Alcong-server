@@ -14,6 +14,8 @@ export default async function globalSetup(): Promise<void> {
 
   process.env.NODE_ENV = 'test';
   process.env.LOG_LEVEL = 'silent';
+  // 예약 작업은 테스트가 Clock 을 정한 뒤 직접 호출한다
+  process.env.JOBS_ENABLED = 'false';
   process.env.DATABASE_URL = postgres.getConnectionUri();
   process.env.REDIS_URL = redis.getConnectionUrl();
   process.env.JWT_ACCESS_SECRET = 'e2e-access-secret-0123456789';
