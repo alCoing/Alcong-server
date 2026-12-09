@@ -8,3 +8,85 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+enum AuthProvider {
+  KAKAO
+  APPLE
+  GOOGLE
+}
+
+enum Platform {
+  IOS
+  ANDROID
+}
+
+model User {
+  id               String            @id @default(uuid())
+  name             String // 프로필 이름
+  profileImageKey  String?
+  timezone         String            @default("Asia/Seoul")
+  topicAlarmTime   String            @default("09:00") // HH:mm, 사용자 시간대
+  createdAt        DateTime          @default(now())
+  deletedAt        DateTime?
+  identities       AuthIdentity[]
+  devices          Device[]
+  refreshTokens    RefreshToken[]
+  notificationPref NotificationPref?
+}
+
+model AuthIdentity {
+  id             String       @id @default(uuid())
+  userId         String
+  provider       AuthProvider
+  providerUserId String
+  email          String?
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid())
+  userId     String
+  deviceId   String?
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  replacedBy String?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([deviceId])
+}
+
+model Device {
+  id              String   @id @default(uuid())
+  userId          String
+  platform        Platform
+  pushToken       String? // FCM
+  widgetPushToken String? // iOS 위젯 전용 APNs 토큰(선택)
+  screenWidth     Int? // 잠금화면 미리보기용
+  screenHeight    Int?
+  osVersion       String?
+  appVersion      String?
+  active          Boolean  @default(true)
+  lastSeenAt      DateTime @default(now())
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([pushToken])
+}
+
+model NotificationPref {
+  userId         String  @id
+  drawing        Boolean @default(true)
+  chat           Boolean @default(true)
+  topic          Boolean @default(true)
+  partnerDrawing Boolean @default(true)
+  pet            Boolean @default(true)
+  anniversary    Boolean @default(true)
+  coupleEvents   Boolean @default(true)
+  user           User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
