@@ -36,7 +36,11 @@ describe('Scheduled jobs (e2e)', () => {
 
   it('sends TOPIC_ARRIVED at each user’s alarm time, once', async () => {
     const c = await createCouple(ctx);
-    await http().patch('/v1/me').set(...auth(c.b)).send({ topicAlarmTime: '21:00' }).expect(200);
+    await http()
+      .patch('/v1/me')
+      .set(...auth(c.b))
+      .send({ topicAlarmTime: '21:00' })
+      .expect(200);
 
     ctx.clock.set('2026-12-11T00:05:00.000Z'); // KST 09:05
     await scheduler.tick();
@@ -93,9 +97,19 @@ describe('Scheduled jobs (e2e)', () => {
 
   it('sends PET_HUNGRY once a day when hunger reaches 70%', async () => {
     const c = await createCouple(ctx);
-    await http().post('/v1/pet/hatch').set(...auth(c.a)).expect(201);
-    await http().patch('/v1/pet').set(...auth(c.a)).send({ name: '콩떡' }).expect(200);
-    await http().patch('/v1/me/notification-prefs').set(...auth(c.b)).send({ pet: false });
+    await http()
+      .post('/v1/pet/hatch')
+      .set(...auth(c.a))
+      .expect(201);
+    await http()
+      .patch('/v1/pet')
+      .set(...auth(c.a))
+      .send({ name: '콩떡' })
+      .expect(200);
+    await http()
+      .patch('/v1/me/notification-prefs')
+      .set(...auth(c.b))
+      .send({ pet: false });
 
     ctx.clock.advanceHours(10); // 20 + 40 = 60
     await scheduler.checkPetHunger();

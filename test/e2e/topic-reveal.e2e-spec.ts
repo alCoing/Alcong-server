@@ -60,14 +60,20 @@ describe('Topic reveal secrecy (e2e)', () => {
     socketA.close();
 
     // /topics/today
-    const today = await http().get('/v1/topics/today').set(...auth(c.a)).expect(200);
+    const today = await http()
+      .get('/v1/topics/today')
+      .set(...auth(c.a))
+      .expect(200);
     expect(today.body.status).toBe('PARTNER_ONLY');
     expect(today.body.partner).toEqual({ submitted: true, submittedAt: expect.any(String) });
     expect(today.body.partnerDrawing).toBeNull();
     assertClean(today.body);
 
     // /home
-    const home = await http().get('/v1/home').set(...auth(c.a)).expect(200);
+    const home = await http()
+      .get('/v1/home')
+      .set(...auth(c.a))
+      .expect(200);
     expect(home.body.todayTopic).toMatchObject({ status: 'PARTNER_ONLY', partnerSubmitted: true });
     assertClean(home.body);
 
@@ -77,14 +83,29 @@ describe('Topic reveal secrecy (e2e)', () => {
       .set(...auth(c.a))
       .expect(200);
     assertClean(detail.body);
-    const month = await http().get('/v1/topics/history?month=2026-12').set(...auth(c.a)).expect(200);
+    const month = await http()
+      .get('/v1/topics/history?month=2026-12')
+      .set(...auth(c.a))
+      .expect(200);
     assertClean(month.body);
-    const week = await http().get('/v1/topics/week').set(...auth(c.a)).expect(200);
+    const week = await http()
+      .get('/v1/topics/week')
+      .set(...auth(c.a))
+      .expect(200);
     assertClean(week.body);
-    await http().get(`/v1/drawings/${secret.drawingId}`).set(...auth(c.a)).expect(404);
-    const list = await http().get('/v1/drawings').set(...auth(c.a)).expect(200);
+    await http()
+      .get(`/v1/drawings/${secret.drawingId}`)
+      .set(...auth(c.a))
+      .expect(404);
+    const list = await http()
+      .get('/v1/drawings')
+      .set(...auth(c.a))
+      .expect(200);
     assertClean(list.body);
-    const room = await http().get('/v1/pet/room').set(...auth(c.a)).expect(200);
+    const room = await http()
+      .get('/v1/pet/room')
+      .set(...auth(c.a))
+      .expect(200);
     assertClean(room.body);
 
     // 푸시에도 없음
@@ -110,9 +131,15 @@ describe('Topic reveal secrecy (e2e)', () => {
     socketA.close();
     socketB.close();
 
-    const today = await http().get('/v1/topics/today').set(...auth(c.a)).expect(200);
+    const today = await http()
+      .get('/v1/topics/today')
+      .set(...auth(c.a))
+      .expect(200);
     expect(today.body.status).toBe('BOTH');
     expect(today.body.partnerDrawing.imageUrl).toContain(first.imageKey);
-    await http().get(`/v1/drawings/${first.drawingId}`).set(...auth(c.a)).expect(200);
+    await http()
+      .get(`/v1/drawings/${first.drawingId}`)
+      .set(...auth(c.a))
+      .expect(200);
   });
 });
