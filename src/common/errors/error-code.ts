@@ -27,6 +27,11 @@ export enum ErrorCode {
   INVITE_LOCKED = 'INVITE_LOCKED',
   COUPLE_NOT_FOUND = 'COUPLE_NOT_FOUND',
   INVALID_START_DATE = 'INVALID_START_DATE',
+
+  // 업로드 / 그림
+  INVALID_UPLOAD_KEY = 'INVALID_UPLOAD_KEY',
+  UNSUPPORTED_CONTENT_TYPE = 'UNSUPPORTED_CONTENT_TYPE',
+  DRAWING_NOT_FOUND = 'DRAWING_NOT_FOUND',
 }
 
 interface ErrorDefinition {
@@ -83,4 +88,13 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, ErrorDefinition> = {
     status: HttpStatus.BAD_REQUEST,
     message: 'startedAt cannot be in the future',
   },
+  [ErrorCode.INVALID_UPLOAD_KEY]: {
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Upload key is invalid for this request',
+  },
+  [ErrorCode.UNSUPPORTED_CONTENT_TYPE]: {
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Content type is not allowed for this purpose',
+  },
+  [ErrorCode.DRAWING_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Drawing not found' },
 };
