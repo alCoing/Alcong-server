@@ -2,7 +2,9 @@ import { z } from 'zod';
 
 const DURATION = /^\d+(ms|s|m|h|d)$/;
 
-export const envSchema = z.object({
+const PRODUCTION_SECRET_MIN = 32;
+
+const baseSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
@@ -50,11 +52,39 @@ export const envSchema = z.object({
   /** 앞단 프록시 수. 레이트 리밋 IP 판정(X-Forwarded-For)에 사용 */
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
 
+  /** Swagger UI(/docs) 노출 여부. 운영에서는 false 권장 */
+  SWAGGER_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
+
   /** 예약 작업 스케줄 등록 여부 (테스트에서는 끔) */
   JOBS_ENABLED: z
     .enum(['true', 'false'])
     .default('true')
     .transform((v) => v === 'true'),
+});
+
+/** 운영에서는 예시 비밀 값·짧은 비밀 값을 거부한다 */
+export const envSchema = baseSchema.superRefine((env, ctx) => {
+  if (env.NODE_ENV !== 'production') return;
+  for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const) {
+    const value = env[key];
+    if (value.length < PRODUCTION_SECRET_MIN || value.includes('change-me')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [key],
+        message: `must be a random secret of at least ${PRODUCTION_SECRET_MIN} chars in production`,
+      });
+    }
+  }
+  if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['JWT_REFRESH_SECRET'],
+      message: 'must differ from JWT_ACCESS_SECRET',
+    });
+  }
 });
 
 export type Env = z.infer<typeof envSchema>;
