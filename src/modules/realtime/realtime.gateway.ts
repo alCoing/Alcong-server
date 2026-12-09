@@ -9,7 +9,8 @@ import { Namespace, Socket } from 'socket.io';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccessTokenService } from '../auth/access-token.service';
-import { coupleRoom, RealtimeService, userRoom } from './realtime.service';
+import { PresenceService } from './presence.service';
+import { coupleIdOfRoom, coupleRoom, RealtimeService, userRoom } from './realtime.service';
 
 export interface SocketData {
   user: AuthUser;
@@ -33,6 +34,7 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection {
     private readonly tokens: AccessTokenService,
     private readonly prisma: PrismaService,
     private readonly realtime: RealtimeService,
+    private readonly presence: PresenceService,
   ) {}
 
   afterInit(namespace: Namespace): void {
@@ -48,6 +50,14 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection {
     const { user, coupleId } = socket.data;
     await socket.join(userRoom(user.userId));
     if (coupleId) await socket.join(coupleRoom(coupleId));
+    // 방을 떠나기 전(disconnecting)에 들어 있던 커플 방을 읽는다. 커플 연결 후 합류한 방도 포함
+    socket.on('disconnecting', () => {
+      const coupleIds = [...socket.rooms].flatMap((room) => coupleIdOfRoom(room) ?? []);
+      this.presence.disconnected(user.userId, socket.id, coupleIds).catch((e: unknown) => {
+        this.logger.warn(`presence cleanup failed user=${user.userId}: ${String(e)}`);
+      });
+    });
+    await this.presence.connected(user.userId, socket.id);
     this.logger.debug(`socket connected user=${user.userId}`);
   }
 
