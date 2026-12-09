@@ -48,6 +48,11 @@ enum PetStage {
   ADULT
 }
 
+enum TopicType {
+  SOLO
+  HALF_SPLIT
+}
+
 enum Platform {
   IOS
   ANDROID
@@ -154,6 +159,7 @@ model Couple {
   dailyActions   PetDailyAction[]
   xpEvents       XpEvent[]
   roomItems      CoupleRoomItem[]
+  topics         CoupleTopic[]
 
   @@index([status, purgeAfter])
 }
@@ -265,4 +271,43 @@ model CoupleRoomItem {
   couple   Couple  @relation(fields: [coupleId], references: [id], onDelete: Cascade)
 
   @@id([coupleId, itemId])
+}
+
+/// 주제 풀
+model Topic {
+  id      String        @id @default(uuid())
+  title   String        @unique // "내 책상 위", "바다", "미래의 우리 집"
+  type    TopicType     @default(SOLO)
+  active  Boolean       @default(true)
+  couples CoupleTopic[]
+}
+
+/// 커플의 하루 주제. (coupleId, localDate) 유니크로 배정 멱등
+model CoupleTopic {
+  id         String       @id @default(uuid())
+  coupleId   String
+  topicId    String
+  localDate  DateTime     @db.Date
+  deadlineAt DateTime
+  revealedAt DateTime?
+  createdAt  DateTime     @default(now())
+  couple     Couple       @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  topic      Topic        @relation(fields: [topicId], references: [id])
+  entries    TopicEntry[]
+
+  @@unique([coupleId, localDate])
+  // 재출제 방지는 배정 로직이 담당 (풀 소진 시 가장 오래된 주제 재사용을 위해 유니크 대신 인덱스)
+  @@index([coupleId, topicId])
+}
+
+/// 각자의 제출. 제출 1회, 수정 불가
+model TopicEntry {
+  id            String      @id @default(uuid())
+  coupleTopicId String
+  userId        String
+  drawingId     String      @unique
+  submittedAt   DateTime    @default(now())
+  coupleTopic   CoupleTopic @relation(fields: [coupleTopicId], references: [id], onDelete: Cascade)
+
+  @@unique([coupleTopicId, userId])
 }
