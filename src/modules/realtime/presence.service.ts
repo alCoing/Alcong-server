@@ -108,6 +108,45 @@ export class PresenceService implements BeforeApplicationShutdown {
     );
   }
 
+  /**
+   * 죽은 인스턴스가 남긴 소켓 ID 정리. 먼저 저장된 ID 를 읽고 그다음 살아 있는 소켓을 조회해야
+   * 그 사이 새로 연결된 소켓을 지우지 않는다.
+   */
+  async prune(liveSocketIds: () => Promise<Set<string>>): Promise<number> {
+    const stored = new Map<string, Map<PresenceSet, string[]>>();
+    let cursor = '0';
+    do {
+      const [next, keys] = await this.redis.scan(cursor, 'MATCH', 'presence:*', 'COUNT', 200);
+      cursor = next;
+      for (const k of keys) {
+        const match = /^presence:([^:]+):(online|canvas|topic)$/.exec(k);
+        if (!match) continue;
+        const [, userId, set] = match;
+        const members = await this.redis.smembers(k);
+        if (!stored.has(userId)) stored.set(userId, new Map());
+        stored.get(userId)!.set(set as PresenceSet, members);
+      }
+    } while (cursor !== '0');
+    if (stored.size === 0) return 0;
+
+    const live = await liveSocketIds();
+    let removed = 0;
+    for (const [userId, sets] of stored) {
+      const dead = [...sets.values()].flat().filter((id) => !live.has(id));
+      if (dead.length === 0) continue;
+      removed += new Set(dead).size;
+      const couple = await findCoupleContext(this.prisma, userId);
+      await this.mutate(
+        userId,
+        (m) => {
+          for (const set of SETS) m.srem(key(userId, set), ...dead);
+        },
+        couple ? [couple.coupleId] : [],
+      );
+    }
+    return removed;
+  }
+
   /** 세션이 끝나 캔버스 방이 비었을 때 두 사람의 캔버스 상태를 지운다 */
   async endCanvas(couple: CoupleContext): Promise<void> {
     for (const userId of [couple.userId, couple.partnerId]) {
