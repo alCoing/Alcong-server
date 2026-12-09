@@ -6,6 +6,8 @@ import { ErrorCode } from '../../common/errors/error-code';
 import { Clock } from '../../common/time/clock';
 import { COUPLE_CONFIG } from '../../config/couple';
 import { PrismaService } from '../../prisma/prisma.service';
+import { NotificationType } from '../notifications/notification-types';
+import { NotificationsService } from '../notifications/notifications.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { CouplesService } from './couples.service';
 import { CoupleDto, InviteCodeDto } from './dto/couple.dto';
@@ -33,6 +35,7 @@ export class InviteCodesService {
     private readonly attempts: InviteAttemptsService,
     private readonly couples: CouplesService,
     private readonly realtime: RealtimeService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** 새 코드 생성. 사용자당 활성 코드 1개(이전 코드 무효) */
@@ -92,8 +95,13 @@ export class InviteCodesService {
     this.realtime.emitToUser(
       result.creatorId,
       'couple:connected',
-      this.couples.toDto(couple, result.creatorId),
+      await this.couples.toDto(couple, result.creatorId),
     );
+    await this.notifications.notify({
+      recipientId: result.creatorId,
+      type: NotificationType.COUPLE_CONNECTED,
+      coupleId: result.coupleId,
+    });
     return this.couples.toDto(couple, userId);
   }
 
