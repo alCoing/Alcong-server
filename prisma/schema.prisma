@@ -1,0 +1,10 @@
+// 알콩 데이터 모델. 규칙(유니크 제약, 멱등성)은 docs/BACKEND_SPEC.md §5 를 따른다.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}

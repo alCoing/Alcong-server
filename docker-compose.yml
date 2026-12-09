@@ -1,0 +1,54 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: alcong
+      POSTGRES_PASSWORD: alcong
+      POSTGRES_DB: alcong
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U alcong']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '${REDIS_PORT:-6379}:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # S3 호환 스토리지 (MinIO 공개 이미지 배포 중단으로 SeaweedFS 사용, docs/DECISIONS.md 참고)
+  s3:
+    image: chrislusf/seaweedfs:latest
+    command: server -s3 -dir=/data -s3.port=8333
+    ports:
+      - '8333:8333'
+    volumes:
+      - s3-data:/data
+
+  # 비공개 버킷 생성 (한 번 실행 후 종료)
+  s3-init:
+    image: amazon/aws-cli:latest
+    depends_on:
+      - s3
+    environment:
+      AWS_ACCESS_KEY_ID: alcong
+      AWS_SECRET_ACCESS_KEY: alcong-secret
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: >
+      /bin/sh -c "
+      until aws --endpoint-url http://s3:8333 s3api list-buckets >/dev/null 2>&1; do sleep 1; done;
+      aws --endpoint-url http://s3:8333 s3api create-bucket --bucket alcong || true;
+      "
+
+volumes:
+  postgres-data:
+  s3-data:

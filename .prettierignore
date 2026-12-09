@@ -1,0 +1,7 @@
+node_modules
+dist
+coverage
+pnpm-lock.yaml
+prisma/migrations
+docs/BACKEND_SPEC.md
+AGENTS.md

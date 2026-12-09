@@ -133,7 +133,7 @@ pnpm test:e2e                 # Testcontainers 기반 e2e
 ## 8. 마일스톤 체크리스트
 진행하면서 체크한다. 상세 범위는 `docs/BACKEND_SPEC.md` §10.
 
-- [ ] M0 기반 (compose, prisma, config, 로깅, 에러, swagger, health, CI)
+- [x] M0 기반 (compose, prisma, config, 로깅, 에러, swagger, health, CI)
 - [ ] M1 인증 (소셜 3종, JWT/refresh 회전, 기기, /me, 탈퇴)
 - [ ] M2 커플 (초대 코드, 연결 이벤트, 커플 정보/애칭/D+N/기념일, 해제)
 - [ ] M3 업로드 & 그림 (presign, drawings, 그림 기록, 푸시 추상화, /home 1차)
