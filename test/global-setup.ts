@@ -1,0 +1,23 @@
+import { execSync } from 'node:child_process';
+import { PostgreSqlContainer } from '@testcontainers/postgresql';
+import { RedisContainer } from '@testcontainers/redis';
+
+/**
+ * e2e 시작 전에 실제 Postgres/Redis 컨테이너를 띄우고 마이그레이션을 적용한다.
+ * process.env 로 전달하므로 --runInBand 로 실행한다.
+ */
+export default async function globalSetup(): Promise<void> {
+  const [postgres, redis] = await Promise.all([
+    new PostgreSqlContainer('postgres:16-alpine').start(),
+    new RedisContainer('redis:7-alpine').start(),
+  ]);
+
+  process.env.NODE_ENV = 'test';
+  process.env.LOG_LEVEL = 'silent';
+  process.env.DATABASE_URL = postgres.getConnectionUri();
+  process.env.REDIS_URL = redis.getConnectionUrl();
+
+  execSync('pnpm prisma migrate deploy', { env: process.env, stdio: 'ignore' });
+
+  globalThis.__E2E_CONTAINERS__ = [postgres, redis];
+}
