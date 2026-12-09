@@ -4,8 +4,10 @@ import Redis from 'ioredis';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { Clock } from '../../src/common/time/clock';
+import { SOCIAL_VERIFIERS } from '../../src/modules/auth/verifiers/social-verifier';
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { REDIS } from '../../src/redis/redis.module';
+import { fakeSocialVerifiers } from './fake-social';
 import { TestClock } from './test-clock';
 
 export interface TestContext {
@@ -23,7 +25,9 @@ export async function createTestApp(
   const clock = new TestClock();
   let builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(Clock)
-    .useValue(clock);
+    .useValue(clock)
+    .overrideProvider(SOCIAL_VERIFIERS)
+    .useValue(fakeSocialVerifiers());
   if (customize) builder = customize(builder);
 
   const moduleRef = await builder.compile();
