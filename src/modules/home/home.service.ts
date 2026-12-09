@@ -5,6 +5,7 @@ import { Clock } from '../../common/time/clock';
 import { toLocalDate } from '../../common/time/local-date';
 import { CouplesService } from '../couples/couples.service';
 import { DrawingsService } from '../drawings/drawings.service';
+import { PetStateService } from '../pets/pet-state.service';
 import { StorageUrls } from '../storage/storage-urls.service';
 import { HomeDto } from './home.dto';
 
@@ -16,13 +17,15 @@ export class HomeService {
     private readonly couples: CouplesService,
     private readonly drawings: DrawingsService,
     private readonly urls: StorageUrls,
+    private readonly petState: PetStateService,
   ) {}
 
   async get(couple: CoupleContext): Promise<HomeDto> {
     const loaded = await this.couples.load(couple.coupleId);
-    const [info, partnerLatestDrawing] = await Promise.all([
+    const [info, partnerLatestDrawing, pet] = await Promise.all([
       this.couples.toDto(loaded, couple.userId),
       this.drawings.latestFromPartner(couple, DrawingKind.FREE),
+      this.petState.view(couple.coupleId),
     ]);
     const me = loaded.members.find((m) => m.userId === couple.userId)!.user;
 
@@ -39,6 +42,7 @@ export class HomeService {
       nextAnniversary: info.nextAnniversary,
       couplePhotoUrl: info.photoUrl,
       partnerLatestDrawing,
+      pet,
     };
   }
 }
