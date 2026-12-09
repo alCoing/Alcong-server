@@ -38,6 +38,15 @@
 - 소켓 `drawing:received` (상대에게, 그림 메타).
 - 푸시 data: `{ type, deeplink, ...ids }` (예: `drawingId`). 연결·해제·탈퇴 푸시(`COUPLE_CONNECTED`, `COUPLE_DISCONNECTED`, `PARTNER_DELETED`) 추가.
 
+## M6 실시간 — presence·기분
+
+- `PUT /v1/moods/today` 추가: `{ mood }`(`GOOD|FLUTTER|CALM|TIRED|SAD|ANGRY`) → `{ date, mood, updatedAt }`. 같은 날 다시 보내면 수정.
+- `GET /v1/home` 에 `moods: { me, partner }` 추가(오늘 설정 안 했으면 `null`).
+- 소켓 S→C `mood:updated`: `{ userId, mood, date }`, 상대와 내 다른 기기에.
+- 소켓 S→C `presence:update`: `{ userId, online, inCanvas, inTopicCanvas }`. 접속 직후 상대 상태 1회 + 상대 상태가 바뀔 때마다.
+- 소켓 C→S `presence:topic_canvas`: `{ inCanvas: boolean }` → ack `{ ok }`. 상대가 앱 밖이면 `PARTNER_DRAWING` 푸시(10분에 한 번).
+- 모든 C→S 이벤트 ack 실패 형식: `{ ok: false, error: { code, message, details } }`.
+
 ## M5 오늘의 주제
 
 - `GET /v1/topics/today` → `{ id, localDate, title, type, deadlineAt, remainingSeconds, status, myEntry, partner{ submitted, submittedAt }, partnerDrawing }`. `partnerDrawing` 은 둘 다 제출한 뒤에만.

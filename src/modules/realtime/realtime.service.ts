@@ -3,6 +3,11 @@ import { Namespace } from 'socket.io';
 
 export const userRoom = (userId: string): string => `user:${userId}`;
 export const coupleRoom = (coupleId: string): string => `couple:${coupleId}`;
+/** 'couple:{coupleId}' 방 이름이면 coupleId, 아니면 null */
+export const coupleIdOfRoom = (room: string): string | null => {
+  const match = /^couple:([^:]+)$/.exec(room);
+  return match ? match[1] : null;
+};
 export const canvasRoom = (coupleId: string): string => `couple:${coupleId}:canvas`;
 
 /**
@@ -19,6 +24,10 @@ export class RealtimeService {
 
   emitToUser(userId: string, event: string, payload: unknown): void {
     this.server?.to(userRoom(userId)).emit(event, payload);
+  }
+
+  emitToSocket(socketId: string, event: string, payload: unknown): void {
+    this.server?.to(socketId).emit(event, payload);
   }
 
   emitToCouple(coupleId: string, event: string, payload: unknown, exceptUserId?: string): void {
