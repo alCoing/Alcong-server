@@ -50,6 +50,13 @@ export class RealtimeService {
     this.server.to(canvasRoom(coupleId)).except(excluded).emit(event, payload);
   }
 
+  /** 모든 인스턴스에 연결된 소켓 ID (Redis adapter 로 조회) */
+  async liveSocketIds(): Promise<Set<string>> {
+    if (!this.server) throw new Error('realtime server is not attached');
+    const sockets = await this.server.fetchSockets();
+    return new Set(sockets.map((s) => s.id));
+  }
+
   /** 캔버스 방을 비운다 (세션 종료) */
   closeCanvas(coupleId: string): void {
     this.server?.in(canvasRoom(coupleId)).socketsLeave(canvasRoom(coupleId));
