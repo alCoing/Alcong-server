@@ -9,6 +9,7 @@ import {
 import { Response } from 'express';
 import { AppException } from './app.exception';
 import { ERROR_DEFINITIONS, ErrorCode } from './error-code';
+import { describeError } from '../logging/describe-error';
 
 interface ErrorBody {
   code: ErrorCode;
@@ -37,7 +38,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const res = host.switchToHttp().getResponse<Response>();
     const { status, body } = this.toBody(exception);
     if (status >= 500) {
-      this.logger.error(exception instanceof Error ? exception.stack : String(exception));
+      this.logger.error(describeError(exception));
     }
     const retryAfter = body.details.retryAfterSeconds;
     if (typeof retryAfter === 'number') res.setHeader('Retry-After', String(retryAfter));

@@ -17,6 +17,7 @@ import {
   TemplateParams,
 } from './notification-types';
 import { PushProvider } from './push-provider';
+import { describeError } from '../../common/logging/describe-error';
 
 export interface NotifyInput {
   recipientId: string;
@@ -49,7 +50,7 @@ export class NotificationsService {
       await this.send(input);
     } catch (e) {
       // 알림 실패가 원래 요청을 실패시키지 않게 한다
-      this.logger.error(`notify failed type=${input.type}: ${(e as Error).message}`);
+      this.logger.error(`notify failed type=${input.type}: ${describeError(e)}`);
     }
   }
 
