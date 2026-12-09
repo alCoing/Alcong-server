@@ -24,3 +24,10 @@ pnpm typecheck
 pnpm test
 pnpm test:e2e                 # Docker 필요 (Testcontainers)
 ```
+
+## 배포·운영
+
+- 배포: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
+- 소켓 부하 테스트: [`docs/LOAD_TEST.md`](docs/LOAD_TEST.md) (`pnpm load:socket`)
+- 보안 점검: [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md)
+- API 변경 기록: [`docs/CHANGELOG_API.md`](docs/CHANGELOG_API.md), 결정 기록: [`docs/DECISIONS.md`](docs/DECISIONS.md)

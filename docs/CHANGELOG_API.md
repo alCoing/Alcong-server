@@ -38,6 +38,12 @@
 - 소켓 `drawing:received` (상대에게, 그림 메타).
 - 푸시 data: `{ type, deeplink, ...ids }` (예: `drawingId`). 연결·해제·탈퇴 푸시(`COUPLE_CONNECTED`, `COUPLE_DISCONNECTED`, `PARTNER_DELETED`) 추가.
 
+## M8 운영 준비 — 보안 점검·부하 테스트·배포
+
+- API 변경 없음. 응답에서 `X-Powered-By` 헤더 제거.
+- 환경 변수 `SWAGGER_ENABLED` 추가(운영 false 권장). 운영에서 약한 JWT 비밀 값이면 서버가 시작되지 않음.
+- 배포: `Dockerfile`, `docs/DEPLOYMENT.md`. 부하 테스트: `pnpm load:socket`, `docs/LOAD_TEST.md`. 보안 점검: `docs/SECURITY_REVIEW.md`.
+
 ## M8 운영 준비 — 레이트 리밋
 
 - `POST /v1/auth/login`(IP당 분당 20), `POST /v1/auth/refresh`(IP당 분당 30), 채팅 전송(사용자당 분당 30, REST·소켓 `chat:send` 합산) 초과 시 429 `TOO_MANY_REQUESTS`, `Retry-After` 헤더와 `details.retryAfterSeconds`.
