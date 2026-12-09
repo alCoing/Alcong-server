@@ -9,6 +9,7 @@ export interface TestUser {
   accessToken: string;
   refreshToken: string;
   name: string;
+  pushToken: string;
 }
 
 export interface CreateUserOptions {
@@ -26,6 +27,7 @@ export async function createUser(
   opts: CreateUserOptions = {},
 ): Promise<TestUser> {
   const name = opts.name ?? `user-${randomUUID().slice(0, 6)}`;
+  const pushToken = opts.pushToken ?? `push-${randomUUID()}`;
   const res = await request(ctx.app.getHttpServer())
     .post('/v1/auth/login')
     .send({
@@ -33,7 +35,7 @@ export async function createUser(
       token: `valid:${randomUUID()}:${name}`,
       device: {
         platform: opts.platform ?? 'IOS',
-        pushToken: opts.pushToken ?? `push-${randomUUID()}`,
+        pushToken,
         screenWidth: opts.screenWidth,
         screenHeight: opts.screenHeight,
       },
@@ -49,6 +51,7 @@ export async function createUser(
     accessToken: res.body.accessToken,
     refreshToken: res.body.refreshToken,
     name,
+    pushToken,
   };
 }
 
@@ -103,4 +106,41 @@ export async function createCouple(
       .expect(200);
   }
   return { coupleId: joined.body.id, a, b };
+}
+
+/** presign 으로 업로드 키 발급 (가짜 스토리지에는 업로드된 것으로 기록) */
+export async function uploadKey(
+  ctx: TestContext,
+  user: TestUser,
+  purpose: 'DRAWING' | 'DRAWING_MONO' | 'STROKES' | 'PHOTO' | 'PROFILE' | 'COUPLE_PHOTO',
+  contentType?: string,
+): Promise<string> {
+  const defaults: Record<string, string> = {
+    DRAWING: 'image/png',
+    DRAWING_MONO: 'image/png',
+    STROKES: 'application/json',
+  };
+  const res = await request(ctx.app.getHttpServer())
+    .post('/v1/uploads/presign')
+    .set(...auth(user))
+    .send({ purpose, contentType: contentType ?? defaults[purpose] ?? 'image/jpeg' })
+    .expect(201);
+  return res.body.key as string;
+}
+
+/** FREE 그림 보내기 */
+export async function sendDrawing(
+  ctx: TestContext,
+  user: TestUser,
+  kind: 'FREE' | 'LOCKSCREEN' = 'FREE',
+): Promise<{ id: string; imageKey: string }> {
+  const imageKey = await uploadKey(ctx, user, 'DRAWING');
+  const strokesKey = await uploadKey(ctx, user, 'STROKES');
+  const monoKey = kind === 'LOCKSCREEN' ? await uploadKey(ctx, user, 'DRAWING_MONO') : undefined;
+  const res = await request(ctx.app.getHttpServer())
+    .post('/v1/drawings')
+    .set(...auth(user))
+    .send({ kind, imageKey, strokesKey, monoKey, width: 1080, height: 1080 })
+    .expect(201);
+  return { id: res.body.id, imageKey };
 }
