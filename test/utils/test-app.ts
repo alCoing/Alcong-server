@@ -12,6 +12,8 @@ import { TestClock } from './test-clock';
 
 export interface TestContext {
   app: INestApplication;
+  /** 소켓 접속용 주소 (http://127.0.0.1:port) */
+  baseUrl: string;
   clock: TestClock;
   prisma: PrismaService;
   redis: Redis;
@@ -33,13 +35,14 @@ export async function createTestApp(
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication({ logger: false });
   configureApp(app);
-  await app.init();
+  await app.listen(0, '127.0.0.1');
+  const baseUrl = await app.getUrl();
 
   const prisma = app.get(PrismaService);
   const redis = app.get<Redis>(REDIS);
   await resetState(prisma, redis);
 
-  return { app, clock, prisma, redis, close: () => app.close() };
+  return { app, baseUrl, clock, prisma, redis, close: () => app.close() };
 }
 
 /** 모든 테이블 비우기 + Redis 비우기 */

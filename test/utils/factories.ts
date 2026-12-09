@@ -54,3 +54,37 @@ export async function createUser(
 export function auth(user: TestUser): [string, string] {
   return ['Authorization', `Bearer ${user.accessToken}`];
 }
+
+export interface TestCouple {
+  coupleId: string;
+  /** 초대 코드를 만든 사람 */
+  a: TestUser;
+  /** 코드를 입력한 사람 */
+  b: TestUser;
+}
+
+export interface CreateCoupleOptions {
+  /** 사귄 날짜(YYYY-MM-DD). null 이면 입력하지 않음 */
+  startedAt?: string | null;
+}
+
+/** 연결까지 완료된 두 사용자 */
+export async function createCouple(
+  ctx: TestContext,
+  opts: CreateCoupleOptions = {},
+): Promise<TestCouple> {
+  const a = await createUser(ctx, { name: '민우' });
+  const b = await createUser(ctx, { name: '지연', platform: 'ANDROID' });
+  const http = () => request(ctx.app.getHttpServer());
+  const code = await http().post('/v1/couple/invite-codes').set(...auth(a)).expect(201);
+  const joined = await http()
+    .post('/v1/couple/join')
+    .set(...auth(b))
+    .send({ code: code.body.code })
+    .expect(201);
+  const startedAt = opts.startedAt === undefined ? '2026-09-05' : opts.startedAt;
+  if (startedAt) {
+    await http().patch('/v1/couple').set(...auth(a)).send({ startedAt }).expect(200);
+  }
+  return { coupleId: joined.body.id, a, b };
+}
