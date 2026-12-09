@@ -4,6 +4,7 @@ import { Queue } from 'bullmq';
 import { AppConfigService } from '../../config/app-config.service';
 import { TopicsModule } from '../topics/topics.module';
 import { JobName, JobsProcessor, SCHEDULER_QUEUE } from './jobs.processor';
+import { CleanupService } from './cleanup.service';
 import { SchedulerService } from './scheduler.service';
 
 function redisConnection(url: string) {
@@ -33,8 +34,8 @@ function redisConnection(url: string) {
     }),
     TopicsModule,
   ],
-  providers: [SchedulerService, JobsProcessor],
-  exports: [SchedulerService],
+  providers: [SchedulerService, CleanupService, JobsProcessor],
+  exports: [SchedulerService, CleanupService],
 })
 export class JobsModule implements OnApplicationBootstrap {
   constructor(
@@ -50,6 +51,17 @@ export class JobsModule implements OnApplicationBootstrap {
       JobName.PET_HUNGER,
       { pattern: '0 * * * *' },
       { name: JobName.PET_HUNGER },
+    );
+    await this.queue.upsertJobScheduler(
+      JobName.CLEANUP_HOURLY,
+      { pattern: '30 * * * *' },
+      { name: JobName.CLEANUP_HOURLY },
+    );
+    // 사용량이 적은 새벽(UTC 19:00 = KST 04:00)
+    await this.queue.upsertJobScheduler(
+      JobName.CLEANUP_DAILY,
+      { pattern: '0 19 * * *' },
+      { name: JobName.CLEANUP_DAILY },
     );
   }
 }
