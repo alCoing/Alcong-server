@@ -40,6 +40,11 @@ export enum ErrorCode {
   DAILY_LIMIT_REACHED = 'DAILY_LIMIT_REACHED',
   ROOM_ITEM_NOT_FOUND = 'ROOM_ITEM_NOT_FOUND',
   ROOM_ITEM_LOCKED = 'ROOM_ITEM_LOCKED',
+
+  // 오늘의 주제
+  TOPIC_NOT_FOUND = 'TOPIC_NOT_FOUND',
+  TOPIC_ALREADY_SUBMITTED = 'TOPIC_ALREADY_SUBMITTED',
+  TOPIC_CLOSED = 'TOPIC_CLOSED',
 }
 
 interface ErrorDefinition {
@@ -120,4 +125,10 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, ErrorDefinition> = {
     status: HttpStatus.FORBIDDEN,
     message: 'Room item is not unlocked yet',
   },
+  [ErrorCode.TOPIC_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Topic not found' },
+  [ErrorCode.TOPIC_ALREADY_SUBMITTED]: {
+    status: HttpStatus.CONFLICT,
+    message: 'Already submitted. Submissions cannot be changed',
+  },
+  [ErrorCode.TOPIC_CLOSED]: { status: HttpStatus.GONE, message: 'Topic deadline has passed' },
 };
