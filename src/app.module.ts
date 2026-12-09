@@ -3,6 +3,7 @@ import { CommonModule } from './common/common.module';
 import { LoggingModule } from './common/logging/logging.module';
 import { AppConfigModule } from './config/config.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { ChatModule } from './modules/chat/chat.module';
 import { CouplesModule } from './modules/couples/couples.module';
 import { DrawingsModule } from './modules/drawings/drawings.module';
 import { HealthModule } from './modules/health/health.module';
@@ -41,6 +42,7 @@ import { UsersModule } from './modules/users/users.module';
     PetsModule,
     TopicsModule,
     MoodsModule,
+    ChatModule,
     JobsModule,
   ],
 })
