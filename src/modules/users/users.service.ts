@@ -4,6 +4,8 @@ import { AppException } from '../../common/errors/app.exception';
 import { ErrorCode } from '../../common/errors/error-code';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CouplesService } from '../couples/couples.service';
+import { Storage } from '../storage/storage';
+import { UploadsService } from '../storage/uploads.service';
 import { NotificationPrefsDto, UpdateNotificationPrefsDto } from './dto/notification-prefs.dto';
 import { UpdateMeDto } from './dto/update-me.dto';
 
@@ -12,6 +14,8 @@ export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly couples: CouplesService,
+    private readonly uploads: UploadsService,
+    private readonly storage: Storage,
   ) {}
 
   async get(userId: string): Promise<User> {
@@ -21,7 +25,12 @@ export class UsersService {
   }
 
   async update(userId: string, dto: UpdateMeDto): Promise<User> {
-    return this.prisma.user.update({ where: { id: userId }, data: dto });
+    return this.prisma.$transaction(async (tx) => {
+      if (dto.profileImageKey) {
+        await this.uploads.claim(dto.profileImageKey, { userId, purpose: 'PROFILE' }, tx);
+      }
+      return tx.user.update({ where: { id: userId }, data: dto });
+    });
   }
 
   async getNotificationPrefs(userId: string): Promise<NotificationPrefsDto> {
@@ -48,7 +57,17 @@ export class UsersService {
   /** 회원 탈퇴: 커플 자동 해제(상대에게 알림) 후 계정과 개인 데이터 즉시 삭제(되돌릴 수 없음) */
   async deleteAccount(userId: string): Promise<void> {
     const coupleId = await this.couples.activeCoupleIdOf(userId);
-    if (coupleId) await this.couples.disconnect(coupleId, 'PARTNER_DELETED');
-    await this.prisma.user.delete({ where: { id: userId } });
+    if (coupleId) await this.couples.disconnect(coupleId, 'PARTNER_DELETED', userId);
+
+    // 사용자 개인 파일(프로필)은 즉시 삭제. 커플 파일은 커플 보관 기간 후 정리 작업이 삭제
+    const personal = await this.prisma.upload.findMany({
+      where: { userId, coupleId: null },
+      select: { key: true },
+    });
+    await this.prisma.$transaction([
+      this.prisma.upload.deleteMany({ where: { userId, coupleId: null } }),
+      this.prisma.user.delete({ where: { id: userId } }),
+    ]);
+    if (personal.length > 0) await this.storage.delete(personal.map((u) => u.key));
   }
 }
