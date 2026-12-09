@@ -1,0 +1,24 @@
+# dependencies
+node_modules/
+
+# build
+dist/
+coverage/
+
+# env / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+firebase-service-account*.json
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
