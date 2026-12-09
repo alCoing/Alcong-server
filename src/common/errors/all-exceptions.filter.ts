@@ -59,7 +59,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       const response = exception.getResponse();
       const details: Record<string, unknown> = {};
       if (typeof response === 'object' && response !== null && 'message' in response) {
-        const message = (response as { message: unknown }).message;
+        const message = response.message;
         if (Array.isArray(message)) details.errors = message;
       }
       return {

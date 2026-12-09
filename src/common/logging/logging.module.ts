@@ -19,7 +19,8 @@ const REQUEST_ID_HEADER = 'x-request-id';
           level: config.get('LOG_LEVEL'),
           genReqId: (req: IncomingMessage, res) => {
             const incoming = req.headers[REQUEST_ID_HEADER];
-            const id = typeof incoming === 'string' && incoming.length <= 64 ? incoming : randomUUID();
+            const id =
+              typeof incoming === 'string' && incoming.length <= 64 ? incoming : randomUUID();
             res.setHeader(REQUEST_ID_HEADER, id);
             return id;
           },

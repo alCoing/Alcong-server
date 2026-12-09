@@ -22,7 +22,9 @@ export function configureApp(app: INestApplication): void {
 export function setupSwagger(app: INestApplication): void {
   const config = new DocumentBuilder()
     .setTitle('알콩 API')
-    .setDescription('커플 그림일기 앱 알콩 백엔드 API. 에러 형식: { error: { code, message, details } }')
+    .setDescription(
+      '커플 그림일기 앱 알콩 백엔드 API. 에러 형식: { error: { code, message, details } }',
+    )
     .setVersion('1.0')
     .addBearerAuth()
     .build();
