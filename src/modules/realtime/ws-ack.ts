@@ -11,25 +11,34 @@ export interface WsAck {
 
 const logger = new Logger('WsAck');
 
-/** 클라이언트 → 서버 이벤트의 ack. 성공은 { ok: true }, 실패는 { ok: false, error } */
-export async function wsAck(handler: () => Promise<void>): Promise<WsAck> {
+/**
+ * 클라이언트 → 서버 이벤트의 ack. 성공은 { ok: true, ...결과 }, 실패는 { ok: false, error }
+ */
+export async function wsAck<T extends object>(
+  handler: () => Promise<T | void>,
+): Promise<WsAck & Partial<T>> {
   try {
-    await handler();
-    return { ok: true };
+    const result = await handler();
+    return { ok: true, ...(result ?? {}) } as WsAck & Partial<T>;
   } catch (e) {
-    if (e instanceof AppException) {
-      return { ok: false, error: { code: e.code, message: e.errorMessage, details: e.details } };
-    }
-    logger.error(e instanceof Error ? e.stack : String(e));
-    return {
-      ok: false,
-      error: {
-        code: ErrorCode.INTERNAL_ERROR,
-        message: ERROR_DEFINITIONS[ErrorCode.INTERNAL_ERROR].message,
-        details: {},
-      },
-    };
+    // 실패 응답에는 결과 필드가 없다 (Partial<T> 이므로 안전)
+    return failure(e) as WsAck & Partial<T>;
   }
+}
+
+function failure(e: unknown): WsAck {
+  if (e instanceof AppException) {
+    return { ok: false, error: { code: e.code, message: e.errorMessage, details: e.details } };
+  }
+  logger.error(e instanceof Error ? e.stack : String(e));
+  return {
+    ok: false,
+    error: {
+      code: ErrorCode.INTERNAL_ERROR,
+      message: ERROR_DEFINITIONS[ErrorCode.INTERNAL_ERROR].message,
+      details: {},
+    },
+  };
 }
 
 /** HTTP ValidationPipe 와 같은 규칙(whitelist, forbidNonWhitelisted)으로 소켓 payload 검증 */
