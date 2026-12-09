@@ -19,7 +19,8 @@ export class UploadsController {
   @Post('presign')
   @ApiOperation({
     summary: '업로드용 presigned PUT URL 발급',
-    description: 'PROFILE 외 용도는 커플 연결이 필요합니다. 받은 key 를 그림/프로필 API 에 넘깁니다.',
+    description:
+      'PROFILE 외 용도는 커플 연결이 필요합니다. 받은 key 를 그림/프로필 API 에 넘깁니다.',
   })
   @ApiCreatedResponse({ type: PresignResponseDto })
   @ApiErrors(

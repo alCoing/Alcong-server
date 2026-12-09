@@ -21,16 +21,27 @@ describe('Home (e2e)', () => {
 
   it('GET /home aggregates names, D+N, anniversary, photo and the partner’s latest drawing', async () => {
     const { a, b } = await createCouple(ctx, { startedAt: '2026-09-05' });
-    await http().patch('/v1/couple/me').set(...auth(a)).send({ nicknameForPartner: '자기' }).expect(200);
+    await http()
+      .patch('/v1/couple/me')
+      .set(...auth(a))
+      .send({ nicknameForPartner: '자기' })
+      .expect(200);
     const photoKey = await uploadKey(ctx, a, 'COUPLE_PHOTO');
-    await http().patch('/v1/couple').set(...auth(a)).send({ photoKey }).expect(200);
+    await http()
+      .patch('/v1/couple')
+      .set(...auth(a))
+      .send({ photoKey })
+      .expect(200);
 
     await sendDrawing(ctx, b);
     ctx.clock.advanceMinutes(1);
     const latest = await sendDrawing(ctx, b);
     await sendDrawing(ctx, a); // 내 그림은 "상대의 그림"에 안 나옴
 
-    const res = await http().get('/v1/home').set(...auth(a)).expect(200);
+    const res = await http()
+      .get('/v1/home')
+      .set(...auth(a))
+      .expect(200);
     expect(res.body).toMatchObject({
       date: '2026-12-10',
       me: { id: a.userId, name: '민우' },
@@ -45,12 +56,18 @@ describe('Home (e2e)', () => {
 
   it('returns an empty partner drawing when none was sent', async () => {
     const { a } = await createCouple(ctx);
-    const res = await http().get('/v1/home').set(...auth(a)).expect(200);
+    const res = await http()
+      .get('/v1/home')
+      .set(...auth(a))
+      .expect(200);
     expect(res.body.partnerLatestDrawing).toBeNull();
   });
 
   it('requires a couple', async () => {
     const user = await createUser(ctx);
-    await http().get('/v1/home').set(...auth(user)).expect(404);
+    await http()
+      .get('/v1/home')
+      .set(...auth(user))
+      .expect(404);
   });
 });

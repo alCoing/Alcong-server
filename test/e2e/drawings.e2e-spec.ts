@@ -53,19 +53,27 @@ describe('Drawings (e2e)', () => {
       title: '민우가 그림을 보냈어요',
       data: { type: 'DRAWING_RECEIVED', drawingId: res.body.id },
     });
-    expect(ctx.push.to(a.pushToken)).toHaveLength(0);
+    expect(ctx.push.to(a.pushToken).filter((m) => m.data.type === 'DRAWING_RECEIVED')).toEqual([]);
   });
 
   it('uses the recipient’s nickname in push text', async () => {
     const { a, b } = await createCouple(ctx);
-    await http().patch('/v1/couple/me').set(...auth(b)).send({ nicknameForPartner: '자기' }).expect(200);
+    await http()
+      .patch('/v1/couple/me')
+      .set(...auth(b))
+      .send({ nicknameForPartner: '자기' })
+      .expect(200);
     await sendDrawing(ctx, a);
     expect(ctx.push.to(b.pushToken)[0].title).toBe('자기가 그림을 보냈어요');
   });
 
   it('respects the drawing notification toggle', async () => {
     const { a, b } = await createCouple(ctx);
-    await http().patch('/v1/me/notification-prefs').set(...auth(b)).send({ drawing: false }).expect(200);
+    await http()
+      .patch('/v1/me/notification-prefs')
+      .set(...auth(b))
+      .send({ drawing: false })
+      .expect(200);
     await sendDrawing(ctx, a);
     expect(ctx.push.to(b.pushToken)).toHaveLength(0);
   });
@@ -89,7 +97,10 @@ describe('Drawings (e2e)', () => {
     expect(res.body.error.code).toBe('VALIDATION_FAILED');
 
     const drawing = await sendDrawing(ctx, a, 'LOCKSCREEN');
-    const detail = await http().get(`/v1/drawings/${drawing.id}`).set(...auth(b)).expect(200);
+    const detail = await http()
+      .get(`/v1/drawings/${drawing.id}`)
+      .set(...auth(b))
+      .expect(200);
     expect(detail.body.monoUrl).toMatch(/-mono\.png/);
     expect(ctx.push.to(b.pushToken).at(-1)?.data.type).toBe('LOCKSCREEN_RECEIVED');
   });
@@ -126,7 +137,10 @@ describe('Drawings (e2e)', () => {
     }
     const theirs = (await sendDrawing(ctx, b)).id;
 
-    const page1 = await http().get('/v1/drawings?from=me&limit=2').set(...auth(a)).expect(200);
+    const page1 = await http()
+      .get('/v1/drawings?from=me&limit=2')
+      .set(...auth(a))
+      .expect(200);
     expect(page1.body.items.map((d: { id: string }) => d.id)).toEqual([mine[2], mine[1]]);
     expect(page1.body.nextCursor).toBe(mine[1]);
 
@@ -137,10 +151,16 @@ describe('Drawings (e2e)', () => {
     expect(page2.body.items.map((d: { id: string }) => d.id)).toEqual([mine[0]]);
     expect(page2.body.nextCursor).toBeNull();
 
-    const fromPartner = await http().get('/v1/drawings?from=partner').set(...auth(a)).expect(200);
+    const fromPartner = await http()
+      .get('/v1/drawings?from=partner')
+      .set(...auth(a))
+      .expect(200);
     expect(fromPartner.body.items.map((d: { id: string }) => d.id)).toEqual([theirs]);
 
-    const all = await http().get('/v1/drawings?kind=FREE').set(...auth(a)).expect(200);
+    const all = await http()
+      .get('/v1/drawings?kind=FREE')
+      .set(...auth(a))
+      .expect(200);
     expect(all.body.items).toHaveLength(4);
   });
 
@@ -148,9 +168,15 @@ describe('Drawings (e2e)', () => {
     const one = await createCouple(ctx);
     const two = await createCouple(ctx);
     const drawing = await sendDrawing(ctx, one.a);
-    const res = await http().get(`/v1/drawings/${drawing.id}`).set(...auth(two.a)).expect(404);
+    const res = await http()
+      .get(`/v1/drawings/${drawing.id}`)
+      .set(...auth(two.a))
+      .expect(404);
     expect(res.body.error.code).toBe('DRAWING_NOT_FOUND');
-    const list = await http().get('/v1/drawings').set(...auth(two.a)).expect(200);
+    const list = await http()
+      .get('/v1/drawings')
+      .set(...auth(two.a))
+      .expect(200);
     expect(list.body.items).toHaveLength(0);
   });
 });

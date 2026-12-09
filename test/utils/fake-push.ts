@@ -1,4 +1,8 @@
-import { PushMessage, PushProvider, PushResult } from '../../src/modules/notifications/push-provider';
+import {
+  PushMessage,
+  PushProvider,
+  PushResult,
+} from '../../src/modules/notifications/push-provider';
 
 export interface SentPush {
   token: string;

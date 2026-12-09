@@ -25,9 +25,7 @@ describe('Uploads (e2e)', () => {
       .set(...auth(a))
       .send({ purpose: 'DRAWING', contentType: 'image/png' })
       .expect(201);
-    expect(res.body.key).toMatch(
-      new RegExp(`^couples/${coupleId}/drawings/[0-9a-f-]{36}\\.png$`),
-    );
+    expect(res.body.key).toMatch(new RegExp(`^couples/${coupleId}/drawings/[0-9a-f-]{36}\\.png$`));
     expect(res.body.uploadUrl).toContain('op=put');
     expect(new Date(res.body.expiresAt).getTime()).toBeGreaterThan(ctx.clock.now().getTime());
   });
@@ -64,10 +62,17 @@ describe('Uploads (e2e)', () => {
     const a = await createUser(ctx);
     const b = await createUser(ctx);
     const key = await uploadKey(ctx, a, 'PROFILE');
-    const res = await http().patch('/v1/me').set(...auth(a)).send({ profileImageKey: key }).expect(200);
+    const res = await http()
+      .patch('/v1/me')
+      .set(...auth(a))
+      .send({ profileImageKey: key })
+      .expect(200);
     expect(res.body.profileImageUrl).toContain(key);
 
-    const stolen = await http().patch('/v1/me').set(...auth(b)).send({ profileImageKey: key });
+    const stolen = await http()
+      .patch('/v1/me')
+      .set(...auth(b))
+      .send({ profileImageKey: key });
     expect(stolen.status).toBe(400);
     expect(stolen.body.error.code).toBe('INVALID_UPLOAD_KEY');
   });
@@ -75,10 +80,18 @@ describe('Uploads (e2e)', () => {
   it('PATCH /couple photoKey requires a COUPLE_PHOTO key of this couple', async () => {
     const one = await createCouple(ctx);
     const key = await uploadKey(ctx, one.a, 'COUPLE_PHOTO');
-    const res = await http().patch('/v1/couple').set(...auth(one.a)).send({ photoKey: key }).expect(200);
+    const res = await http()
+      .patch('/v1/couple')
+      .set(...auth(one.a))
+      .send({ photoKey: key })
+      .expect(200);
     expect(res.body.photoUrl).toContain(key);
 
     const wrongPurpose = await uploadKey(ctx, one.a, 'DRAWING');
-    await http().patch('/v1/couple').set(...auth(one.a)).send({ photoKey: wrongPurpose }).expect(400);
+    await http()
+      .patch('/v1/couple')
+      .set(...auth(one.a))
+      .send({ photoKey: wrongPurpose })
+      .expect(400);
   });
 });

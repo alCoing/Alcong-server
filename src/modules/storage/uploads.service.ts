@@ -106,7 +106,8 @@ export class UploadsService {
       upload.userId === scope.userId &&
       upload.purpose === scope.purpose &&
       (scope.coupleId === undefined || upload.coupleId === scope.coupleId);
-    if (!valid) throw new AppException(ErrorCode.INVALID_UPLOAD_KEY, { key, purpose: scope.purpose });
+    if (!valid)
+      throw new AppException(ErrorCode.INVALID_UPLOAD_KEY, { key, purpose: scope.purpose });
     if (!upload.attachedAt) {
       await tx.upload.update({ where: { key }, data: { attachedAt: this.clock.now() } });
     }
