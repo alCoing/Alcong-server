@@ -1,0 +1,48 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { User } from '@prisma/client';
+
+export enum OnboardingState {
+  NEED_COUPLE = 'NEED_COUPLE',
+  NEED_COUPLE_INFO = 'NEED_COUPLE_INFO',
+  NEED_PET = 'NEED_PET',
+  DONE = 'DONE',
+}
+
+export class UserDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ example: '민우' })
+  name: string;
+
+  @ApiProperty({ nullable: true, type: String, example: null })
+  profileImageKey: string | null;
+
+  @ApiProperty({ example: 'Asia/Seoul' })
+  timezone: string;
+
+  @ApiProperty({ example: '09:00', description: '오늘의 주제 알림 시간(HH:mm, 사용자 시간대)' })
+  topicAlarmTime: string;
+
+  @ApiProperty()
+  createdAt: Date;
+
+  static from(user: User): UserDto {
+    return {
+      id: user.id,
+      name: user.name,
+      profileImageKey: user.profileImageKey,
+      timezone: user.timezone,
+      topicAlarmTime: user.topicAlarmTime,
+      createdAt: user.createdAt,
+    };
+  }
+}
+
+export class MeResponseDto extends UserDto {
+  @ApiProperty({ enum: OnboardingState })
+  onboardingState: OnboardingState;
+
+  @ApiProperty({ format: 'uuid', description: '현재 요청한 기기 ID' })
+  deviceId: string;
+}
