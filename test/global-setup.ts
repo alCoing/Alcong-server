@@ -16,6 +16,8 @@ export default async function globalSetup(): Promise<void> {
   process.env.LOG_LEVEL = 'silent';
   process.env.DATABASE_URL = postgres.getConnectionUri();
   process.env.REDIS_URL = redis.getConnectionUrl();
+  process.env.JWT_ACCESS_SECRET = 'e2e-access-secret-0123456789';
+  process.env.JWT_REFRESH_SECRET = 'e2e-refresh-secret-0123456789';
 
   execSync('pnpm prisma migrate deploy', { env: process.env, stdio: 'ignore' });
 
