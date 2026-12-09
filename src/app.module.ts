@@ -8,6 +8,7 @@ import { DrawingsModule } from './modules/drawings/drawings.module';
 import { HealthModule } from './modules/health/health.module';
 import { HomeModule } from './modules/home/home.module';
 import { JobsModule } from './modules/jobs/jobs.module';
+import { MoodsModule } from './modules/moods/moods.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PetCoreModule } from './modules/pets/pet-core.module';
 import { PetsModule } from './modules/pets/pets.module';
@@ -39,6 +40,7 @@ import { UsersModule } from './modules/users/users.module';
     HomeModule,
     PetsModule,
     TopicsModule,
+    MoodsModule,
     JobsModule,
   ],
 })
