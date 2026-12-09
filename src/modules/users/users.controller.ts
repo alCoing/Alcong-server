@@ -9,6 +9,7 @@ import {
 import { ApiErrors } from '../../common/decorators/api-errors.decorator';
 import { AuthUser, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { ErrorCode } from '../../common/errors/error-code';
+import { CouplesService } from '../couples/couples.service';
 import { DevicesService } from './devices.service';
 import { DeviceUpdateDto } from './dto/device-info.dto';
 import { NotificationPrefsDto, UpdateNotificationPrefsDto } from './dto/notification-prefs.dto';
@@ -26,6 +27,7 @@ export class UsersController {
     private readonly users: UsersService,
     private readonly devices: DevicesService,
     private readonly onboarding: OnboardingService,
+    private readonly couples: CouplesService,
   ) {}
 
   @Get()
@@ -87,6 +89,7 @@ export class UsersController {
       ...UserDto.from(user),
       onboardingState: await this.onboarding.compute(auth.userId),
       deviceId: auth.deviceId,
+      couple: await this.couples.summaryFor(auth.userId),
     };
   }
 }

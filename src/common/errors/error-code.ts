@@ -18,6 +18,15 @@ export enum ErrorCode {
   SOCIAL_PROVIDER_UNAVAILABLE = 'SOCIAL_PROVIDER_UNAVAILABLE',
   INVALID_REFRESH_TOKEN = 'INVALID_REFRESH_TOKEN',
   REFRESH_TOKEN_REUSED = 'REFRESH_TOKEN_REUSED',
+
+  // 커플
+  CODE_NOT_FOUND = 'CODE_NOT_FOUND',
+  CODE_EXPIRED = 'CODE_EXPIRED',
+  CODE_OWN = 'CODE_OWN',
+  ALREADY_COUPLED = 'ALREADY_COUPLED',
+  INVITE_LOCKED = 'INVITE_LOCKED',
+  COUPLE_NOT_FOUND = 'COUPLE_NOT_FOUND',
+  INVALID_START_DATE = 'INVALID_START_DATE',
 }
 
 interface ErrorDefinition {
@@ -57,5 +66,21 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, ErrorDefinition> = {
   [ErrorCode.REFRESH_TOKEN_REUSED]: {
     status: HttpStatus.UNAUTHORIZED,
     message: 'Refresh token reuse detected. All sessions were revoked',
+  },
+  [ErrorCode.CODE_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Invite code not found' },
+  [ErrorCode.CODE_EXPIRED]: { status: HttpStatus.GONE, message: 'Invite code expired' },
+  [ErrorCode.CODE_OWN]: {
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Cannot use your own invite code',
+  },
+  [ErrorCode.ALREADY_COUPLED]: { status: HttpStatus.CONFLICT, message: 'Already in a couple' },
+  [ErrorCode.INVITE_LOCKED]: {
+    status: HttpStatus.TOO_MANY_REQUESTS,
+    message: 'Too many failed attempts. Try again later',
+  },
+  [ErrorCode.COUPLE_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Couple not found' },
+  [ErrorCode.INVALID_START_DATE]: {
+    status: HttpStatus.BAD_REQUEST,
+    message: 'startedAt cannot be in the future',
   },
 };
