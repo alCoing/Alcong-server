@@ -3,6 +3,7 @@ import { DrawingKind } from '@prisma/client';
 import { CoupleContext } from '../../common/decorators/current-couple.decorator';
 import { Clock } from '../../common/time/clock';
 import { toLocalDate } from '../../common/time/local-date';
+import { ChatService } from '../chat/chat.service';
 import { CouplesService } from '../couples/couples.service';
 import { DrawingsService } from '../drawings/drawings.service';
 import { MoodsService } from '../moods/moods.service';
@@ -22,16 +23,18 @@ export class HomeService {
     private readonly petState: PetStateService,
     private readonly topics: TopicsService,
     private readonly moods: MoodsService,
+    private readonly chat: ChatService,
   ) {}
 
   async get(couple: CoupleContext): Promise<HomeDto> {
     const loaded = await this.couples.load(couple.coupleId);
-    const [info, partnerLatestDrawing, pet, todayTopic, moods] = await Promise.all([
+    const [info, partnerLatestDrawing, pet, todayTopic, moods, latestChat] = await Promise.all([
       this.couples.toDto(loaded, couple.userId),
       this.drawings.latestFromPartner(couple, DrawingKind.FREE),
       this.petState.view(couple.coupleId),
       this.topics.homeSummary(couple),
       this.moods.today(couple),
+      this.chat.latest(couple),
     ]);
     const me = loaded.members.find((m) => m.userId === couple.userId)!.user;
 
@@ -51,6 +54,7 @@ export class HomeService {
       pet,
       todayTopic,
       moods,
+      latestChat,
     };
   }
 }

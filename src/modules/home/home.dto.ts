@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { LatestChatDto } from '../chat/dto/chat.dto';
 import { AnniversaryDto } from '../couples/dto/couple.dto';
 import { DrawingDto } from '../drawings/dto/drawing.dto';
 import { TodayMoodsDto } from '../moods/dto/mood.dto';
@@ -64,4 +65,11 @@ export class HomeDto {
 
   @ApiProperty({ type: TodayMoodsDto, description: '오늘 기분 (나 · 아직 / 상대 기분)' })
   moods: TodayMoodsDto;
+
+  @ApiProperty({
+    nullable: true,
+    type: LatestChatDto,
+    description: '"○○와 채팅": 최근 메시지 1개 + 안 읽은 수 (대화 없으면 null)',
+  })
+  latestChat: LatestChatDto | null;
 }
