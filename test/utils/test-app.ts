@@ -57,13 +57,17 @@ export async function createTestApp(
   return { app, baseUrl, clock, push, storage, prisma, redis, close: () => app.close() };
 }
 
-/** 모든 테이블 비우기 + Redis 비우기 */
+/** 시드로 채우는 카탈로그 테이블은 비우지 않는다 */
+const CATALOG_TABLES = ['_prisma_migrations', 'RoomItem', 'Topic'];
+
+/** 모든 테이블 비우기(카탈로그 제외) + Redis 비우기 */
 export async function resetState(prisma: PrismaService, redis: Redis): Promise<void> {
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables
-    WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
-  if (tables.length > 0) {
-    const list = tables.map((t) => `"public"."${t.tablename}"`).join(', ');
+    WHERE schemaname = 'public'`;
+  const targets = tables.filter((t) => !CATALOG_TABLES.includes(t.tablename));
+  if (targets.length > 0) {
+    const list = targets.map((t) => `"public"."${t.tablename}"`).join(', ');
     await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
   }
   await redis.flushdb();
