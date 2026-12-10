@@ -18,6 +18,7 @@ import { UploadsService } from '../storage/uploads.service';
 import { XpService } from '../xp/xp.service';
 import { chatPreview } from './chat-preview';
 import {
+  LatestChatDto,
   ListMessagesQueryDto,
   MessageDto,
   MessagePageDto,
@@ -132,6 +133,40 @@ export class ChatService {
   }
 
   /** 읽음 위치는 앞으로만 움직인다(원자적 조건부 갱신). 움직였으면 커플에게 chat:read */
+  /** 홈 "○○와 채팅": 마지막 메시지 미리보기 + 안 읽은 수 */
+  async latest(couple: CoupleContext): Promise<LatestChatDto | null> {
+    const [last, member] = await Promise.all([
+      this.prisma.message.findFirst({
+        where: { coupleId: couple.coupleId },
+        orderBy: { seq: 'desc' },
+      }),
+      this.prisma.coupleMember.findUniqueOrThrow({
+        where: { coupleId_userId: { coupleId: couple.coupleId, userId: couple.userId } },
+        select: { lastReadMessageId: true },
+      }),
+    ]);
+    if (!last) return null;
+    const readSeq = member.lastReadMessageId
+      ? ((
+          await this.prisma.message.findUnique({
+            where: { id: member.lastReadMessageId },
+            select: { seq: true },
+          })
+        )?.seq ?? 0)
+      : 0;
+    const unreadCount = await this.prisma.message.count({
+      where: { coupleId: couple.coupleId, senderId: couple.partnerId, seq: { gt: readSeq } },
+    });
+    return {
+      messageId: last.id,
+      senderId: last.senderId,
+      type: last.type,
+      preview: chatPreview(last),
+      createdAt: last.createdAt,
+      unreadCount,
+    };
+  }
+
   async markRead(couple: CoupleContext, messageId: string): Promise<ReadStateDto> {
     const message = await this.findInCouple(couple, messageId);
     const moved = await this.prisma.$executeRaw`
@@ -144,6 +179,11 @@ export class ChatService {
           OR (SELECT m.seq FROM "Message" m WHERE m.id = cm."lastReadMessageId") < ${message.seq}
         )`;
     if (moved > 0) {
+      await this.notifications.markTypeRead(
+        couple.userId,
+        NotificationType.CHAT_MESSAGE,
+        message.createdAt,
+      );
       this.realtime.emitToCouple(couple.coupleId, 'chat:read', {
         userId: couple.userId,
         lastReadMessageId: message.id,

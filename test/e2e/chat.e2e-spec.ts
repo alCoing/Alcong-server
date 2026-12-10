@@ -263,6 +263,7 @@ describe('Chat (e2e)', () => {
 
       // 상대가 앱에 있으면 푸시 없음
       const online = await socketClient(ctx, c.b.accessToken);
+      await online.first('presence:update'); // 접속 처리(presence 등록)가 끝날 때까지
       ctx.push.clear();
       await http()
         .post('/v1/chat/messages')

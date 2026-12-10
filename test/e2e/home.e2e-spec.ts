@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { auth, createCouple, createUser, sendDrawing, uploadKey } from '../utils/factories';
 import { createTestApp, resetState, TestContext } from '../utils/test-app';
@@ -54,13 +55,61 @@ describe('Home (e2e)', () => {
     });
   });
 
-  it('returns an empty partner drawing when none was sent', async () => {
+  it('returns an empty partner drawing and no chat when nothing was sent', async () => {
     const { a } = await createCouple(ctx);
     const res = await http()
       .get('/v1/home')
       .set(...auth(a))
       .expect(200);
     expect(res.body.partnerLatestDrawing).toBeNull();
+    expect(res.body.latestChat).toBeNull();
+  });
+
+  it('shows the latest chat message and my unread count ("자기와 채팅")', async () => {
+    const { a, b } = await createCouple(ctx);
+    const send = async (from: typeof a, body: object) => {
+      const res = await http()
+        .post('/v1/chat/messages')
+        .set(...auth(from))
+        .send({ clientMessageId: randomUUID(), ...body })
+        .expect(201);
+      ctx.clock.advanceMinutes(1);
+      return res.body as { id: string };
+    };
+    await send(a, { type: 'TEXT', text: '뭐해?' });
+    const first = await send(b, { type: 'TEXT', text: '김치찌개!' });
+    await send(b, { type: 'TEXT', text: '오늘 주제 재밌다 ㅋㅋ' });
+    const last = await send(b, { type: 'STICKER', sticker: 'HUG' });
+
+    const home = () =>
+      http()
+        .get('/v1/home')
+        .set(...auth(a))
+        .expect(200);
+    let res = await home();
+    expect(res.body.latestChat).toEqual({
+      messageId: last.id,
+      senderId: b.userId,
+      type: 'STICKER',
+      preview: '꼬옥',
+      createdAt: expect.any(String),
+      unreadCount: 3,
+    });
+
+    await http()
+      .post('/v1/chat/read')
+      .set(...auth(a))
+      .send({ lastReadMessageId: first.id })
+      .expect(200);
+    res = await home();
+    expect(res.body.latestChat.unreadCount).toBe(2);
+
+    // 상대 화면: 내가 보낸 메시지는 안 읽음 수에 포함되지 않음
+    res = await http()
+      .get('/v1/home')
+      .set(...auth(b))
+      .expect(200);
+    expect(res.body.latestChat).toMatchObject({ messageId: last.id, unreadCount: 1 });
   });
 
   it('requires a couple', async () => {

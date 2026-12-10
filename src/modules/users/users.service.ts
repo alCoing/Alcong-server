@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { User } from '@prisma/client';
+import { AuthProvider, User } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { ErrorCode } from '../../common/errors/error-code';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -22,6 +22,15 @@ export class UsersService {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new AppException(ErrorCode.NOT_FOUND);
     return user;
+  }
+
+  /** 연결된 소셜 로그인 종류 */
+  async providers(userId: string): Promise<AuthProvider[]> {
+    const identities = await this.prisma.authIdentity.findMany({
+      where: { userId },
+      select: { provider: true },
+    });
+    return [...new Set(identities.map((i) => i.provider))];
   }
 
   async update(userId: string, dto: UpdateMeDto): Promise<User> {

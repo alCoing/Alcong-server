@@ -38,6 +38,12 @@
 - 소켓 `drawing:received` (상대에게, 그림 메타).
 - 푸시 data: `{ type, deeplink, ...ids }` (예: `drawingId`). 연결·해제·탈퇴 푸시(`COUPLE_CONNECTED`, `COUPLE_DISCONNECTED`, `PARTNER_DELETED`) 추가.
 
+## 디자인 맞춤 — 알림·홈·내 정보
+
+- `GET /v1/notifications`: 채팅 알림(`CHAT_MESSAGE`)도 목록에 남음(상대가 앱 밖일 때 보낸 메시지). 채팅을 읽으면(`chat:read`, `POST /v1/chat/read`) 그 시점까지의 채팅 알림도 읽음 처리.
+- `GET /v1/home`: `latestChat { messageId, senderId, type, preview, createdAt, unreadCount }` 추가 (대화 없으면 `null`). 홈 "○○와 채팅" 카드용.
+- `GET /v1/me`, `PATCH /v1/me`: `providers: ('KAKAO'|'APPLE'|'GOOGLE')[]` 추가. 설정 "로그인: 카카오 계정" 표시용.
+
 ## M8 운영 준비 — 보안 점검·부하 테스트·배포
 
 - API 변경 없음. 응답에서 `X-Powered-By` 헤더 제거.

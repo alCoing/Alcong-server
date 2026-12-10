@@ -88,7 +88,7 @@ describe('Notifications (e2e)', () => {
     expect(res.body.items.map((n: Item) => n.type)).toContain('DRAWING_RECEIVED');
   });
 
-  it('does not list chat and "drawing now" alerts', async () => {
+  it('lists chat alerts but not "drawing now" alerts', async () => {
     const c = await createCouple(ctx);
     await http()
       .post('/v1/chat/messages')
@@ -106,8 +106,30 @@ describe('Notifications (e2e)', () => {
       .set(...auth(c.b))
       .expect(200);
     const types = res.body.items.map((n: Item) => n.type);
-    expect(types).not.toContain('CHAT_MESSAGE');
+    expect(types).toContain('CHAT_MESSAGE');
     expect(types).not.toContain('PARTNER_DRAWING');
+    const chat = res.body.items.find((n: Item) => n.type === 'CHAT_MESSAGE');
+    expect(chat).toMatchObject({ body: '안녕', deeplink: 'alcong://chat', read: false });
+  });
+
+  it('marks chat alerts read when the chat is read', async () => {
+    const c = await createCouple(ctx);
+    const sent = await http()
+      .post('/v1/chat/messages')
+      .set(...auth(c.a))
+      .send({ clientMessageId: randomUUID(), type: 'TEXT', text: '오늘 뭐해?' })
+      .expect(201);
+    await http()
+      .post('/v1/chat/read')
+      .set(...auth(c.b))
+      .send({ lastReadMessageId: sent.body.id })
+      .expect(200);
+    const res = await http()
+      .get('/v1/notifications')
+      .set(...auth(c.b))
+      .expect(200);
+    const chat = res.body.items.find((n: Item) => n.type === 'CHAT_MESSAGE');
+    expect(chat.read).toBe(true);
   });
 
   it('pages with a cursor', async () => {

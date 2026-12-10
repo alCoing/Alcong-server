@@ -148,6 +148,14 @@ export class NotificationsService {
     return this.unreadCount(userId);
   }
 
+  /** 한 종류의 알림을 until 시각까지 읽음 처리 (채팅을 읽으면 채팅 알림도 읽음) */
+  async markTypeRead(userId: string, type: NotificationType, until: Date): Promise<void> {
+    await this.prisma.notification.updateMany({
+      where: { userId, type, readAt: null, createdAt: { lte: until } },
+      data: { readAt: this.clock.now() },
+    });
+  }
+
   private unreadCount(userId: string): Promise<number> {
     return this.prisma.notification.count({ where: { userId, readAt: null } });
   }
