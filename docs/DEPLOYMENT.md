@@ -66,7 +66,7 @@ docker build --target runtime -t alcong-server:<버전> .
    - `S3_ENDPOINT`, `S3_REGION=auto`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_FORCE_PATH_STYLE=false` (`railway bucket credentials` 값, virtual-host 방식)
 3. 서비스 설정: 배포 전 명령 `npm run deploy:prepare`(마이그레이션 + 카탈로그 시드), 헬스 체크 `/v1/health`.
    - `railway up` 으로 올릴 때는 `railway.json` 의 deploy 설정이 적용되지 않아 서비스 설정에 직접 넣었다(대시보드 Settings 또는 `serviceInstanceUpdate` API).
-4. 배포: 저장소 루트에서 `railway up -s api` (`.railwayignore` 로 로컬 파일 제외). 도메인은 `railway domain -s api`.
+4. 배포: `main` 에 머지되면 CI 통과 후 GitHub Actions(`.github/workflows/deploy.yml`)가 `railway up --service api --ci` 로 배포하고 헬스 체크한다. 저장소 시크릿 `RAILWAY_TOKEN` = Railway 프로젝트 토큰(Project Settings → Tokens, production 환경). 수동 배포는 Actions 의 Deploy 를 직접 실행하거나 로컬에서 `railway up -s api`. 도메인은 `railway domain -s api`.
 
 - Railway 내부 네트워크는 IPv6 라 Redis 연결은 `family: 0`(IPv4·IPv6 모두)으로 연다.
 - 배포 전 명령은 셸 없이 실행되므로 `&&` 는 npm 스크립트 안에 둔다.
