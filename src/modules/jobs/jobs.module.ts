@@ -16,6 +16,8 @@ function redisConnection(url: string) {
     password: parsed.password || undefined,
     db: parsed.pathname.length > 1 ? Number(parsed.pathname.slice(1)) : 0,
     tls: parsed.protocol === 'rediss:' ? {} : undefined,
+    // IPv4·IPv6 모두 조회 (Railway 등 IPv6 내부 네트워크)
+    family: 0,
   };
 }
 

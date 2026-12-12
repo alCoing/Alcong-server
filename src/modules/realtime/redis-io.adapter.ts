@@ -17,7 +17,7 @@ export class RedisIoAdapter extends IoAdapter {
   }
 
   connect(): void {
-    const pub = new Redis(this.redisUrl, { lazyConnect: false });
+    const pub = new Redis(this.redisUrl, { lazyConnect: false, family: 0 });
     const sub = pub.duplicate();
     this.clients = [pub, sub];
     this.adapterConstructor = createAdapter(pub, sub);
