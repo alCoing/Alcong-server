@@ -11,7 +11,7 @@ export const REDIS = Symbol('REDIS');
       provide: REDIS,
       inject: [AppConfigService],
       useFactory: (config: AppConfigService) =>
-        new Redis(config.get('REDIS_URL'), { maxRetriesPerRequest: null }),
+        new Redis(config.get('REDIS_URL'), { maxRetriesPerRequest: null, family: 0 }),
     },
   ],
   exports: [REDIS],

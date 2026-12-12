@@ -54,6 +54,21 @@ docker build --target runtime -t alcong-server:<버전> .
 
 비밀 값은 저장소에 커밋하지 않고 시크릿 매니저로 주입한다.
 
+## Railway
+
+`railway.json` 이 빌드(Dockerfile), 배포 전 마이그레이션(`npx prisma migrate deploy`), 헬스 체크(`/v1/health`), 재시작 정책을 정한다.
+
+1. 프로젝트에 서비스 3개: GitHub 저장소(API), PostgreSQL, Redis. 파일은 Railway Bucket(S3 호환).
+2. API 서비스 변수
+   - `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `REDIS_URL=${{Redis.REDIS_URL}}` (내부 네트워크)
+   - `NODE_ENV=production`, `TRUST_PROXY_HOPS=1`, `SWAGGER_ENABLED=false`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`
+   - `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_FORCE_PATH_STYLE` (버킷 자격 증명)
+3. 공개 도메인 생성(Settings → Networking). `PORT` 는 Railway 가 넣는다.
+4. 최초 1회 시드: Postgres 의 공개 URL(`DATABASE_PUBLIC_URL`)로 로컬에서 `DATABASE_URL=<공개 URL> pnpm prisma db seed`.
+
+- Railway 내부 네트워크는 IPv6 라 Redis 연결은 `family: 0`(IPv4·IPv6 모두)으로 연다.
+- 무료 플랜은 트래픽이 없으면 서비스가 잠들 수 있어 예약 작업이 늦어질 수 있다. 운영 규모에서는 유료 플랜이나 상시 서버를 쓴다.
+
 ## 확장
 
 - **Socket.IO**: 클라이언트가 `transports: ['websocket']` 만 쓰면 sticky session 이 필요 없다. 롱 폴링을 허용한다면 로드밸런서에 sticky session 을 켠다.
