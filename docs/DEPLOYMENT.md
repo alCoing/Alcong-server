@@ -56,17 +56,20 @@ docker build --target runtime -t alcong-server:<버전> .
 
 ## Railway
 
-`railway.json` 이 빌드(Dockerfile), 배포 전 마이그레이션(`npx prisma migrate deploy`), 헬스 체크(`/v1/health`), 재시작 정책을 정한다.
+운영 중: `https://api-production-d51aaef4.up.railway.app` (리전 Southeast Asia, 무료 플랜). 소켓은 같은 주소의 `/rt` 네임스페이스.
 
-1. 프로젝트에 서비스 3개: GitHub 저장소(API), PostgreSQL, Redis. 파일은 Railway Bucket(S3 호환).
-2. API 서비스 변수
-   - `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `REDIS_URL=${{Redis.REDIS_URL}}` (내부 네트워크)
-   - `NODE_ENV=production`, `TRUST_PROXY_HOPS=1`, `SWAGGER_ENABLED=false`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`
-   - `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_FORCE_PATH_STYLE` (버킷 자격 증명)
-3. 공개 도메인 생성(Settings → Networking). `PORT` 는 Railway 가 넣는다.
-4. 최초 1회 시드: Postgres 의 공개 URL(`DATABASE_PUBLIC_URL`)로 로컬에서 `DATABASE_URL=<공개 URL> pnpm prisma db seed`.
+1. 프로젝트에 서비스 3개: `api`(이 저장소), PostgreSQL, Redis. 파일은 Railway Bucket(S3 호환, `sin`).
+   - 무료 플랜은 리전 1개만 허용: 모든 서비스를 `southeast-asia` 하나로 맞춘다(`railway scale -s <서비스> southeast-asia=1 iad=0`).
+2. `api` 변수
+   - `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `REDIS_URL=${{Redis.REDIS_URL}}` (내부 네트워크, DB 는 외부에 공개하지 않음)
+   - `NODE_ENV=production`, `TRUST_PROXY_HOPS=1`, `SWAGGER_ENABLED=false`, `JOBS_ENABLED=true`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`
+   - `S3_ENDPOINT`, `S3_REGION=auto`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_FORCE_PATH_STYLE=false` (`railway bucket credentials` 값, virtual-host 방식)
+3. 서비스 설정: 배포 전 명령 `npm run deploy:prepare`(마이그레이션 + 카탈로그 시드), 헬스 체크 `/v1/health`.
+   - `railway up` 으로 올릴 때는 `railway.json` 의 deploy 설정이 적용되지 않아 서비스 설정에 직접 넣었다(대시보드 Settings 또는 `serviceInstanceUpdate` API).
+4. 배포: 저장소 루트에서 `railway up -s api` (`.railwayignore` 로 로컬 파일 제외). 도메인은 `railway domain -s api`.
 
 - Railway 내부 네트워크는 IPv6 라 Redis 연결은 `family: 0`(IPv4·IPv6 모두)으로 연다.
+- 배포 전 명령은 셸 없이 실행되므로 `&&` 는 npm 스크립트 안에 둔다.
 - 무료 플랜은 트래픽이 없으면 서비스가 잠들 수 있어 예약 작업이 늦어질 수 있다. 운영 규모에서는 유료 플랜이나 상시 서버를 쓴다.
 
 ## 확장

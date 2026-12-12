@@ -38,6 +38,10 @@
 - 소켓 `drawing:received` (상대에게, 그림 메타).
 - 푸시 data: `{ type, deeplink, ...ids }` (예: `drawingId`). 연결·해제·탈퇴 푸시(`COUPLE_CONNECTED`, `COUPLE_DISCONNECTED`, `PARTNER_DELETED`) 추가.
 
+## 배포
+
+- 개발 서버: `https://api-production-d51aaef4.up.railway.app` (REST `/v1`, 소켓 네임스페이스 `/rt`). Swagger 는 꺼져 있음.
+
 ## 디자인 맞춤 — 알림·홈·내 정보
 
 - `GET /v1/notifications`: 채팅 알림(`CHAT_MESSAGE`)도 목록에 남음(상대가 앱 밖일 때 보낸 메시지). 채팅을 읽으면(`chat:read`, `POST /v1/chat/read`) 그 시점까지의 채팅 알림도 읽음 처리.
