@@ -80,6 +80,9 @@ importers:
       pino-http:
         specifier: ^10.5.0
         version: 10.5.0
+      prisma:
+        specifier: ^6.19.3
+        version: 6.19.3(typescript@5.9.3)
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -138,9 +141,6 @@ importers:
       prettier:
         specifier: ^3.10.2
         version: 3.10.2
-      prisma:
-        specifier: ^6.19.3
-        version: 6.19.3(typescript@5.9.3)
       socket.io-client:
         specifier: ^4.8.4
         version: 4.8.4(supports-color@8.1.1)
