@@ -1,0 +1,46 @@
+name: Deploy
+
+# main 의 CI 가 통과한 커밋만 Railway(api 서비스)에 배포한다.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Railway 프로젝트 토큰 (alcong 프로젝트 production 환경 전용)
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      HEALTH_URL: https://api-production-d51aaef4.up.railway.app/v1/health
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check token
+        run: |
+          if [ -z "$RAILWAY_TOKEN" ]; then
+            echo "::error::RAILWAY_TOKEN secret is not set"
+            exit 1
+          fi
+      - name: Deploy to Railway
+        run: npx -y @railway/cli@5 up --service api --ci --message "deploy ${{ github.event.workflow_run.head_sha || github.sha }}"
+      - name: Health check
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf "$HEALTH_URL"; then echo; exit 0; fi
+            sleep 10
+          done
+          echo "::error::health check failed"
+          exit 1
