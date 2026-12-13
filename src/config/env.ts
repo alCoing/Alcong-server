@@ -16,7 +16,8 @@ const baseSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(16),
   JWT_REFRESH_TTL: z.string().regex(DURATION).default('30d'),
 
-  KAKAO_REST_API_KEY: z.string().optional(),
+  /** 카카오 앱 ID(숫자). 토큰이 우리 앱에서 발급됐는지 확인 */
+  KAKAO_APP_ID: z.string().regex(/^\d+$/, 'KAKAO_APP_ID must be numeric').optional(),
   APPLE_BUNDLE_ID: z.string().optional(),
   APPLE_TEAM_ID: z.string().optional(),
   /** 쉼표 구분: iOS/Android/Web 클라이언트 ID */
