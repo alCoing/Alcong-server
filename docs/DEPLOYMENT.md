@@ -40,17 +40,17 @@ docker build --target runtime -t alcong-server:<버전> .
 
 `.env.example` 참고. 운영에서 꼭 확인할 값:
 
-| 변수                                                 | 운영 값                                                                         |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `NODE_ENV`                                           | `production` (JWT 비밀 값 32자 이상·예시 값 금지·access/refresh 서로 다름 검사) |
-| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`            | 무작위 32자 이상, 서로 다르게                                                   |
-| `LOG_LEVEL`                                          | `info`                                                                          |
-| `SWAGGER_ENABLED`                                    | `false` 권장                                                                    |
-| `TRUST_PROXY_HOPS`                                   | 앞단 로드밸런서 수 (예: 1). 레이트 리밋 IP 판정                                 |
-| `JOBS_ENABLED`                                       | `true` (여러 인스턴스여도 BullMQ 가 작업을 한 번만 실행)                        |
-| `S3_*`                                               | 실제 버킷, `S3_FORCE_PATH_STYLE=false`(AWS)                                     |
-| `FIREBASE_SERVICE_ACCOUNT_JSON`                      | 비우면 푸시가 로그로만 남음                                                     |
-| `KAKAO_REST_API_KEY`, `APPLE_*`, `GOOGLE_CLIENT_IDS` | 소셜 로그인 검증                                                                |
+| 변수                                           | 운영 값                                                                         |
+| ---------------------------------------------- | ------------------------------------------------------------------------------- |
+| `NODE_ENV`                                     | `production` (JWT 비밀 값 32자 이상·예시 값 금지·access/refresh 서로 다름 검사) |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`      | 무작위 32자 이상, 서로 다르게                                                   |
+| `LOG_LEVEL`                                    | `info`                                                                          |
+| `SWAGGER_ENABLED`                              | `false` 권장                                                                    |
+| `TRUST_PROXY_HOPS`                             | 앞단 로드밸런서 수 (예: 1). 레이트 리밋 IP 판정                                 |
+| `JOBS_ENABLED`                                 | `true` (여러 인스턴스여도 BullMQ 가 작업을 한 번만 실행)                        |
+| `S3_*`                                         | 실제 버킷, `S3_FORCE_PATH_STYLE=false`(AWS)                                     |
+| `FIREBASE_SERVICE_ACCOUNT_JSON`                | 비우면 푸시가 로그로만 남음                                                     |
+| `KAKAO_APP_ID`, `APPLE_*`, `GOOGLE_CLIENT_IDS` | 소셜 로그인 검증                                                                |
 
 비밀 값은 저장소에 커밋하지 않고 시크릿 매니저로 주입한다.
 

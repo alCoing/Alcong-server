@@ -38,6 +38,11 @@
 - 소켓 `drawing:received` (상대에게, 그림 메타).
 - 푸시 data: `{ type, deeplink, ...ids }` (예: `drawingId`). 연결·해제·탈퇴 푸시(`COUPLE_CONNECTED`, `COUPLE_DISCONNECTED`, `PARTNER_DELETED`) 추가.
 
+## 보안 — 카카오 로그인
+
+- `POST /v1/auth/login` (KAKAO): 토큰이 우리 카카오 앱(`KAKAO_APP_ID`)에서 발급된 것인지 확인. 다른 앱의 토큰은 `INVALID_SOCIAL_TOKEN`. `KAKAO_APP_ID` 가 없으면 `SOCIAL_PROVIDER_UNAVAILABLE`.
+- 환경 변수 `KAKAO_REST_API_KEY` → `KAKAO_APP_ID` (쓰이지 않던 값 대체).
+
 ## 배포
 
 - 개발 서버: `https://api-production-d51aaef4.up.railway.app` (REST `/v1`, 소켓 네임스페이스 `/rt`). Swagger 는 꺼져 있음.
