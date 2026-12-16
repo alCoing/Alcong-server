@@ -58,6 +58,8 @@ docker build --target runtime -t alcong-server:<버전> .
 
 운영 중: `https://api-production-d51aaef4.up.railway.app` (리전 Southeast Asia, 무료 플랜). 소켓은 같은 주소의 `/rt` 네임스페이스.
 
+Oracle Cloud 로 이전할 예정. 절차는 [ORACLE_MIGRATION.md](./ORACLE_MIGRATION.md).
+
 1. 프로젝트에 서비스 3개: `api`(이 저장소), PostgreSQL, Redis. 파일은 Railway Bucket(S3 호환, `sin`).
    - 무료 플랜은 리전 1개만 허용: 모든 서비스를 `southeast-asia` 하나로 맞춘다(`railway scale -s <서비스> southeast-asia=1 iad=0`).
 2. `api` 변수
