@@ -4,16 +4,16 @@ Railway 가 불안정해서 백엔드를 Oracle Cloud Always Free 서버로 옮�
 
 ## 1. 현재 구성 (Railway)
 
-| 구성 요소 | 내용 |
-| --- | --- |
-| api | NestJS. 저장소의 `Dockerfile` 로 빌드, 포트 `PORT`(기본 3000) |
-| DB | PostgreSQL 16 |
-| 캐시·큐 | Redis 7 (Socket.IO adapter, BullMQ) |
-| 파일 | S3 호환 비공개 버킷. 클라이언트에는 presigned URL 만 준다 |
+| 구성 요소    | 내용                                                                 |
+| ------------ | -------------------------------------------------------------------- |
+| api          | NestJS. 저장소의 `Dockerfile` 로 빌드, 포트 `PORT`(기본 3000)        |
+| DB           | PostgreSQL 16                                                        |
+| 캐시·큐      | Redis 7 (Socket.IO adapter, BullMQ)                                  |
+| 파일         | S3 호환 비공개 버킷. 클라이언트에는 presigned URL 만 준다            |
 | 배포 전 작업 | `npm run deploy:prepare` (= `prisma migrate deploy` + 카탈로그 시드) |
-| 헬스체크 | `GET /v1/health` → `{"status":"ok","db":"up","redis":"up"}` |
-| 실시간 | Socket.IO, 네임스페이스 `/rt`. 프록시가 WebSocket 을 통과시켜야 한다 |
-| 자동 배포 | main 에 머지 + CI 통과 시 Railway 가 자동 배포 |
+| 헬스체크     | `GET /v1/health` → `{"status":"ok","db":"up","redis":"up"}`          |
+| 실시간       | Socket.IO, 네임스페이스 `/rt`. 프록시가 WebSocket 을 통과시켜야 한다 |
+| 자동 배포    | main 에 머지 + CI 통과 시 Railway 가 자동 배포                       |
 
 ## 2. 목표 구성 (Oracle)
 
@@ -78,11 +78,11 @@ api.example.sslip.io {
 
 전체 목록은 `.env.example` 과 `src/config/env.ts` 에 있다. **비밀 값은 담당자에게 안전한 방법으로 따로 받는다. 채팅, 이슈, 커밋에 절대 올리지 않는다.**
 
-| 구분 | 변수 |
-| --- | --- |
-| 그대로 옮김 | `NODE_ENV=production` `LOG_LEVEL=info` `SWAGGER_ENABLED=false` `JOBS_ENABLED=true` `KAKAO_APP_ID` `APPLE_BUNDLE_ID` `APPLE_TEAM_ID` `GOOGLE_CLIENT_IDS` |
-| 그대로 옮김 (비밀) | `JWT_ACCESS_SECRET` `JWT_REFRESH_SECRET` `FIREBASE_SERVICE_ACCOUNT_JSON` |
-| 새로 정함 | `DATABASE_URL` `REDIS_URL` `S3_*` `TRUST_PROXY_HOPS=1` |
+| 구분               | 변수                                                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 그대로 옮김        | `NODE_ENV=production` `LOG_LEVEL=info` `SWAGGER_ENABLED=false` `JOBS_ENABLED=true` `KAKAO_APP_ID` `APPLE_BUNDLE_ID` `APPLE_TEAM_ID` `GOOGLE_CLIENT_IDS` |
+| 그대로 옮김 (비밀) | `JWT_ACCESS_SECRET` `JWT_REFRESH_SECRET` `FIREBASE_SERVICE_ACCOUNT_JSON`                                                                                |
+| 새로 정함          | `DATABASE_URL` `REDIS_URL` `S3_*` `TRUST_PROXY_HOPS=1`                                                                                                  |
 
 - JWT 시크릿 두 개를 그대로 옮기면 기존 로그인이 유지된다.
 
