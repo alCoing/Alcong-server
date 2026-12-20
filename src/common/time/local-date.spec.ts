@@ -6,6 +6,7 @@ import {
   isValidTimezone,
   localDateToDb,
   localTimeToInstant,
+  monthRange,
   startOfLocalDay,
   toLocalDate,
 } from './local-date';
@@ -45,5 +46,12 @@ describe('local-date', () => {
   it('validates timezones', () => {
     expect(isValidTimezone('Asia/Seoul')).toBe(true);
     expect(isValidTimezone('Mars/Base')).toBe(false);
+  });
+});
+
+describe('monthRange', () => {
+  it('returns the first day of the month and of the next month', () => {
+    expect(monthRange('2026-12')).toEqual({ from: '2026-12-01', until: '2027-01-01' });
+    expect(monthRange('2028-02')).toEqual({ from: '2028-02-01', until: '2028-03-01' });
   });
 });
