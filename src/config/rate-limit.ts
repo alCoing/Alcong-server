@@ -7,6 +7,8 @@ export const RATE_LIMITS = {
   chatSend: { limit: 30, windowSeconds: 60, by: 'user' },
   /** 위치 배치 업로드. 앱은 보통 10~30초마다 올린다 */
   locationUpload: { limit: 60, windowSeconds: 60, by: 'user' },
+  /** 데이트 사진 등록. 한 번에 여러 장 고를 수 있어 넉넉하게 */
+  datePhoto: { limit: 120, windowSeconds: 60, by: 'user' },
 } as const satisfies Record<string, { limit: number; windowSeconds: number; by: 'ip' | 'user' }>;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;

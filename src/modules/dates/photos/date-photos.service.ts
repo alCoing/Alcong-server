@@ -5,6 +5,7 @@ import { Queue } from 'bullmq';
 import { CoupleContext } from '../../../common/decorators/current-couple.decorator';
 import { AppException } from '../../../common/errors/app.exception';
 import { ErrorCode } from '../../../common/errors/error-code';
+import { RateLimiter } from '../../../common/rate-limit/rate-limiter.service';
 import { Clock } from '../../../common/time/clock';
 import { DATE_CONFIG } from '../../../config/date';
 import { PrismaService } from '../../../prisma/prisma.service';
@@ -36,6 +37,7 @@ export class DatePhotosService {
     private readonly urls: StorageUrls,
     private readonly realtime: RealtimeService,
     @InjectQueue(DATE_QUEUE) private readonly queue: Queue<DateJobData>,
+    private readonly limiter: RateLimiter,
   ) {}
 
   async create(
@@ -43,6 +45,7 @@ export class DatePhotosService {
     dateId: string,
     dto: CreatePhotoDto,
   ): Promise<CreatePhotoResult> {
+    await this.limiter.consume('datePhoto', couple.userId);
     const date = await this.dates.findInCouple(couple, dateId);
     const existing = await this.findByAsset(couple.userId, dto.clientAssetId);
     if (existing) return { photo: await this.toDto(existing), created: false };

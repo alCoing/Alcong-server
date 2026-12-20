@@ -141,6 +141,7 @@ export class DatesController {
     ErrorCode.DATE_NOT_FOUND,
     ErrorCode.INVALID_UPLOAD_KEY,
     ErrorCode.PHOTO_OUT_OF_DATE_RANGE,
+    ErrorCode.TOO_MANY_REQUESTS,
   )
   async addPhoto(
     @CurrentCouple() couple: CoupleContext,

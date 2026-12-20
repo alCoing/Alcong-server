@@ -6,4 +6,8 @@ export const CLEANUP_CONFIG = {
   notificationRetentionDays: 90,
   /** 한 번에 정리할 해제 커플 수 */
   purgeBatchSize: 50,
+  /** 데이트 종료 후 이 기간이 지나면 원본 위치 포인트 삭제 (지도는 단순화한 경로로 계속 보임) */
+  rawLocationRetentionDays: 30,
+  /** 한 번에 원본 포인트를 지울 데이트 수 */
+  rawLocationBatchSize: 200,
 } as const;

@@ -29,7 +29,8 @@ export class DateSummaryService {
 
   async summarize(dateId: string): Promise<void> {
     const date = await this.prisma.dateSession.findUnique({ where: { id: dateId } });
-    if (!date || date.status !== DateStatus.ENDED) return;
+    // 원본 포인트를 지운 뒤에는 다시 계산하지 않는다 (요약이 비어 버림)
+    if (!date || date.status !== DateStatus.ENDED || date.rawPurgedAt) return;
 
     const track = await this.representativeTrack(dateId, date.startedById);
     const { glitchSpeedMps, simplifyToleranceM } = DATE_CONFIG.summary;
