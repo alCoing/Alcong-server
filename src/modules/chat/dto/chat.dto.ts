@@ -3,7 +3,6 @@ import { MessageType, Sticker } from '@prisma/client';
 import { IsEnum, IsString, IsUUID, Length, MaxLength, ValidateIf } from 'class-validator';
 import { CursorQueryDto } from '../../../common/pagination/cursor-page';
 import { CHAT_CONFIG } from '../../../config/chat';
-import { DrawingDto } from '../../drawings/dto/drawing.dto';
 
 /** REST POST /chat/messages 와 소켓 chat:send 가 같은 payload */
 export class SendMessageDto {
@@ -24,19 +23,17 @@ export class SendMessageDto {
   @Length(1, CHAT_CONFIG.textMaxLength)
   text?: string;
 
-  @ApiPropertyOptional({ description: 'PHOTO 필수: PHOTO 용도로 업로드한 키' })
-  @ValidateIf((o: SendMessageDto) => o.type === MessageType.PHOTO || o.photoKey !== undefined)
+  @ApiPropertyOptional({
+    description:
+      'PHOTO 필수: PHOTO 용도로 업로드한 키. DRAWING 필수: DRAWING 용도로 업로드한 손그림 이미지 키',
+  })
+  @ValidateIf(
+    (o: SendMessageDto) =>
+      o.type === MessageType.PHOTO || o.type === MessageType.DRAWING || o.photoKey !== undefined,
+  )
   @IsString()
   @MaxLength(512)
   photoKey?: string;
-
-  @ApiPropertyOptional({
-    format: 'uuid',
-    description: 'DRAWING 필수: 공유할 그림(오늘의 주제 그림 제외)',
-  })
-  @ValidateIf((o: SendMessageDto) => o.type === MessageType.DRAWING || o.drawingId !== undefined)
-  @IsUUID()
-  drawingId?: string;
 
   @ApiPropertyOptional({ enum: Sticker, description: 'STICKER 필수' })
   @ValidateIf((o: SendMessageDto) => o.type === MessageType.STICKER || o.sticker !== undefined)
@@ -60,11 +57,8 @@ export class MessageDto {
   @ApiProperty({ nullable: true, type: String })
   text: string | null;
 
-  @ApiProperty({ nullable: true, type: String, description: '사진 presigned URL' })
+  @ApiProperty({ nullable: true, type: String, description: '사진·손그림 presigned URL' })
   photoUrl: string | null;
-
-  @ApiProperty({ nullable: true, type: DrawingDto })
-  drawing: DrawingDto | null;
 
   @ApiProperty({ nullable: true, enum: Sticker })
   sticker: Sticker | null;

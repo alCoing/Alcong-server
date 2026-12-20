@@ -1,21 +1,18 @@
 import { Injectable } from '@nestjs/common';
-import { Drawing, Message, MessageType, Prisma } from '@prisma/client';
+import { Message, MessageType, Prisma, UploadPurpose } from '@prisma/client';
 import { CoupleContext } from '../../common/decorators/current-couple.decorator';
 import { AppException } from '../../common/errors/app.exception';
 import { ErrorCode } from '../../common/errors/error-code';
 import { DEFAULT_PAGE_LIMIT } from '../../common/pagination/cursor-page';
 import { RateLimiter } from '../../common/rate-limit/rate-limiter.service';
 import { Clock } from '../../common/time/clock';
-import { XpKind } from '../../config/xp';
 import { PrismaService } from '../../prisma/prisma.service';
-import { DrawingsService } from '../drawings/drawings.service';
 import { NotificationType } from '../notifications/notification-types';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PresenceService } from '../realtime/presence.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { StorageUrls } from '../storage/storage-urls.service';
 import { UploadsService } from '../storage/uploads.service';
-import { XpService } from '../xp/xp.service';
 import { chatPreview } from './chat-preview';
 import {
   LatestChatDto,
@@ -30,13 +27,13 @@ import {
 const FIELD_BY_TYPE = {
   TEXT: 'text',
   PHOTO: 'photoKey',
-  DRAWING: 'drawingId',
+  DRAWING: 'photoKey',
   STICKER: 'sticker',
 } as const satisfies Record<MessageType, keyof SendMessageDto>;
 
 /**
  * 커플 채팅. 소켓 chat:send 와 REST 가 같은 로직을 쓴다.
- * 멱등: (senderId, clientMessageId) 유니크 — 이미 있으면 저장·이벤트·푸시·경험치 없이 기존 메시지를 돌려준다.
+ * 멱등: (senderId, clientMessageId) 유니크 — 이미 있으면 저장·이벤트·푸시 없이 기존 메시지를 돌려준다.
  */
 @Injectable()
 export class ChatService {
@@ -45,11 +42,9 @@ export class ChatService {
     private readonly clock: Clock,
     private readonly uploads: UploadsService,
     private readonly urls: StorageUrls,
-    private readonly drawings: DrawingsService,
     private readonly realtime: RealtimeService,
     private readonly presence: PresenceService,
     private readonly notifications: NotificationsService,
-    private readonly xp: XpService,
     private readonly limiter: RateLimiter,
   ) {}
 
@@ -60,7 +55,6 @@ export class ChatService {
     if (existing) return this.toDto(existing);
 
     assertFieldsMatchType(dto);
-    const drawing = dto.drawingId ? await this.drawings.findShareable(couple, dto.drawingId) : null;
 
     let message: Message;
     try {
@@ -68,7 +62,13 @@ export class ChatService {
         if (dto.photoKey) {
           await this.uploads.claim(
             dto.photoKey,
-            { userId: couple.userId, coupleId: couple.coupleId, purpose: 'PHOTO' },
+            {
+              userId: couple.userId,
+              coupleId: couple.coupleId,
+              // 손그림은 DRAWING 용도로 올린 이미지
+              purpose:
+                dto.type === MessageType.DRAWING ? UploadPurpose.DRAWING : UploadPurpose.PHOTO,
+            },
             tx,
           );
         }
@@ -80,7 +80,6 @@ export class ChatService {
             type: dto.type,
             text: dto.text,
             photoKey: dto.photoKey,
-            drawingId: drawing?.id,
             sticker: dto.sticker,
             createdAt: this.clock.now(),
           },
@@ -95,7 +94,7 @@ export class ChatService {
       throw e;
     }
 
-    const view = await this.toDto(message, drawing);
+    const view = await this.toDto(message);
     await this.deliver(couple, message, view);
     return view;
   }
@@ -119,13 +118,10 @@ export class ChatService {
     ]);
     const hasMore = rows.length > limit;
     const page = hasMore ? rows.slice(0, limit) : rows;
-    const drawings = await this.loadDrawings(page);
     const lastRead = (userId: string) =>
       members.find((m) => m.userId === userId)?.lastReadMessageId ?? null;
     return {
-      items: await Promise.all(
-        page.map((m) => this.toDto(m, m.drawingId ? drawings.get(m.drawingId) : null)),
-      ),
+      items: await Promise.all(page.map((m) => this.toDto(m))),
       nextCursor: hasMore ? page[page.length - 1].id : null,
       myLastReadMessageId: lastRead(couple.userId),
       partnerLastReadMessageId: lastRead(couple.partnerId),
@@ -207,7 +203,7 @@ export class ChatService {
     );
   }
 
-  /** 둘 다에게 chat:message, 상대가 앱 밖이면 푸시, 경험치(하루 5회) */
+  /** 둘 다에게 chat:message, 상대가 앱 밖이면 푸시 */
   private async deliver(couple: CoupleContext, message: Message, view: MessageDto): Promise<void> {
     this.realtime.emitToCouple(couple.coupleId, 'chat:message', view);
     const partner = await this.presence.state(couple.partnerId);
@@ -220,12 +216,6 @@ export class ChatService {
         data: { messageId: message.id },
       });
     }
-    await this.xp.grant({
-      coupleId: couple.coupleId,
-      kind: XpKind.CHAT,
-      refId: message.id,
-      userId: couple.userId,
-    });
   }
 
   private findSent(senderId: string, clientMessageId: string): Promise<Message | null> {
@@ -242,18 +232,7 @@ export class ChatService {
     return message;
   }
 
-  private async loadDrawings(messages: Message[]): Promise<Map<string, Drawing>> {
-    const ids = messages.flatMap((m) => (m.drawingId ? [m.drawingId] : []));
-    if (ids.length === 0) return new Map();
-    const rows = await this.prisma.drawing.findMany({ where: { id: { in: ids } } });
-    return new Map(rows.map((d) => [d.id, d]));
-  }
-
-  private async toDto(message: Message, drawing?: Drawing | null): Promise<MessageDto> {
-    const linked =
-      drawing === undefined && message.drawingId
-        ? await this.prisma.drawing.findUnique({ where: { id: message.drawingId } })
-        : (drawing ?? null);
+  private async toDto(message: Message): Promise<MessageDto> {
     return {
       id: message.id,
       clientMessageId: message.clientMessageId,
@@ -261,7 +240,6 @@ export class ChatService {
       type: message.type,
       text: message.text,
       photoUrl: await this.urls.get(message.photoKey),
-      drawing: linked ? await this.drawings.toDto(linked) : null,
       sticker: message.sticker,
       createdAt: message.createdAt,
     };
