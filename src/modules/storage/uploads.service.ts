@@ -22,6 +22,7 @@ const COUPLE_PURPOSES = new Set<UploadPurpose>([
   UploadPurpose.DRAWING,
   UploadPurpose.PHOTO,
   UploadPurpose.COUPLE_PHOTO,
+  UploadPurpose.DATE_PHOTO,
 ]);
 
 const FOLDERS: Record<UploadPurpose, string> = {
@@ -29,6 +30,7 @@ const FOLDERS: Record<UploadPurpose, string> = {
   PHOTO: 'photos',
   COUPLE_PHOTO: 'couple-photo',
   PROFILE: 'profile',
+  DATE_PHOTO: 'date-photos',
 };
 
 export interface ClaimScope {
