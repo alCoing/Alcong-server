@@ -10,7 +10,7 @@ Railway 가 불안정해서 백엔드를 Oracle Cloud Always Free 서버로 옮�
 | DB           | PostgreSQL 16                                                        |
 | 캐시·큐      | Redis 7 (Socket.IO adapter, BullMQ)                                  |
 | 파일         | S3 호환 비공개 버킷. 클라이언트에는 presigned URL 만 준다            |
-| 배포 전 작업 | `npm run deploy:prepare` (= `prisma migrate deploy` + 카탈로그 시드) |
+| 배포 전 작업 | `npm run deploy:prepare` (= `prisma migrate deploy`)                 |
 | 헬스체크     | `GET /v1/health` → `{"status":"ok","db":"up","redis":"up"}`          |
 | 실시간       | Socket.IO, 네임스페이스 `/rt`. 프록시가 WebSocket 을 통과시켜야 한다 |
 | 자동 배포    | main 에 머지 + CI 통과 시 Railway 가 자동 배포                       |
@@ -89,7 +89,7 @@ api.example.sslip.io {
 ### 3.6 데이터 이전
 
 - 현재 운영 DB 는 테스트 데이터뿐이라 새 DB 로 시작해도 된다.
-- 유지해야 하면 전환하는 날 Railway 에서 `pg_dump -Fc` 로 백업하고 새 Postgres 에 `pg_restore` 한다. 이후 `deploy:prepare` 를 다시 실행해도 안전하다 (마이그레이션·시드 모두 멱등).
+- 유지해야 하면 전환하는 날 Railway 에서 `pg_dump -Fc` 로 백업하고 새 Postgres 에 `pg_restore` 한다. 이후 `deploy:prepare` 를 다시 실행해도 안전하다 (마이그레이션은 멱등).
 - 기존 버킷 파일까지 옮기려면 `aws s3 sync` 로 복사한다.
 
 ### 3.7 자동 배포 (GitHub Actions)
