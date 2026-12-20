@@ -47,6 +47,7 @@ docker build --target runtime -t alcong-server:<버전> .
 | `S3_*`                                         | 실제 버킷, `S3_FORCE_PATH_STYLE=false`(AWS)                                     |
 | `FIREBASE_SERVICE_ACCOUNT_JSON`                | 비우면 푸시가 로그로만 남음                                                     |
 | `KAKAO_APP_ID`, `APPLE_*`, `GOOGLE_CLIENT_IDS` | 소셜 로그인 검증                                                                |
+| `KAKAO_REST_API_KEY`                           | 머문 곳 장소 이름(카카오 로컬 API). 비우면 이름 없이 진행                       |
 
 비밀 값은 저장소에 커밋하지 않고 시크릿 매니저로 주입한다.
 

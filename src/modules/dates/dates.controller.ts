@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   ParseUUIDPipe,
   Post,
   Res,
@@ -25,6 +26,7 @@ import { CoupleMemberGuard } from '../../common/guards/couple-member.guard';
 import { DatesService } from './dates.service';
 import { ActiveDateDto, DateDto } from './dto/date.dto';
 import { UploadLocationsDto, UploadLocationsResultDto } from './dto/location.dto';
+import { StayDto, UpdateStayDto } from './dto/stay.dto';
 
 @ApiTags('dates')
 @ApiBearerAuth()
@@ -95,5 +97,21 @@ export class DatesController {
     @Body() dto: UploadLocationsDto,
   ): Promise<UploadLocationsResultDto> {
     return this.dates.uploadLocations(couple, id, dto);
+  }
+
+  @Patch(':id/stays/:stayId')
+  @ApiOperation({
+    summary: '머문 곳 이름 바꾸기',
+    description: '직접 바꾼 이름은 요약을 다시 계산해도 유지됩니다.',
+  })
+  @ApiOkResponse({ type: StayDto })
+  @ApiErrors(ErrorCode.DATE_NOT_FOUND, ErrorCode.DATE_STAY_NOT_FOUND, ErrorCode.VALIDATION_FAILED)
+  updateStay(
+    @CurrentCouple() couple: CoupleContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('stayId', ParseUUIDPipe) stayId: string,
+    @Body() dto: UpdateStayDto,
+  ): Promise<StayDto> {
+    return this.dates.updateStay(couple, id, stayId, dto);
   }
 }

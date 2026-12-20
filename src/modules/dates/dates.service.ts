@@ -1,5 +1,7 @@
+import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { DateSession, DateStatus, Prisma } from '@prisma/client';
+import { Queue } from 'bullmq';
 import { CoupleContext } from '../../common/decorators/current-couple.decorator';
 import { AppException } from '../../common/errors/app.exception';
 import { ErrorCode } from '../../common/errors/error-code';
@@ -13,6 +15,8 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { DateDto } from './dto/date.dto';
 import { UploadLocationsDto, UploadLocationsResultDto } from './dto/location.dto';
+import { StayDto, UpdateStayDto } from './dto/stay.dto';
+import { DATE_QUEUE, DateJobName, SummaryJobData } from './summary/date-summary.processor';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
@@ -37,6 +41,7 @@ export class DatesService {
     private readonly realtime: RealtimeService,
     private readonly notifications: NotificationsService,
     private readonly limiter: RateLimiter,
+    @InjectQueue(DATE_QUEUE) private readonly queue: Queue<SummaryJobData>,
   ) {}
 
   async start(couple: CoupleContext): Promise<StartResult> {
@@ -153,11 +158,40 @@ export class DatesService {
           skipDuplicates: true,
         })
       : { count: 0 };
+    // 종료 후 늦게 들어온 포인트: 요약을 잠시 뒤 다시 계산 (여러 배치가 와도 한 번)
+    if (count > 0 && date.status === DateStatus.ENDED) {
+      await this.queue.add(
+        DateJobName.SUMMARY,
+        { dateId: date.id },
+        {
+          jobId: `summary-late-${date.id}`,
+          delay: DATE_CONFIG.summary.lateRecalcDelayMs,
+          removeOnComplete: true,
+          removeOnFail: true,
+        },
+      );
+    }
     return {
       accepted: count,
       duplicated: valid.length - count,
       rejected: dto.points.length - valid.length,
     };
+  }
+
+  /** 머문 곳 이름 직접 수정. 요약을 다시 돌려도 유지된다 */
+  async updateStay(
+    couple: CoupleContext,
+    id: string,
+    stayId: string,
+    dto: UpdateStayDto,
+  ): Promise<StayDto> {
+    await this.findInCouple(couple, id);
+    const { count } = await this.prisma.dateStay.updateMany({
+      where: { id: stayId, sessionId: id },
+      data: { placeName: dto.placeName, nameEdited: true },
+    });
+    if (count === 0) throw new AppException(ErrorCode.DATE_STAY_NOT_FOUND);
+    return StayDto.from(await this.prisma.dateStay.findUniqueOrThrow({ where: { id: stayId } }));
   }
 
   /** 커플 범위로 조회. 다른 커플의 데이트도 404 */
@@ -192,6 +226,7 @@ export class DatesService {
     if (count === 0) return null;
     const ended = await this.prisma.dateSession.findUniqueOrThrow({ where: { id: date.id } });
     this.realtime.emitToCouple(date.coupleId, 'date:ended', DateDto.from(ended));
+    await this.queue.add(DateJobName.SUMMARY, { dateId: date.id });
     return ended;
   }
 }

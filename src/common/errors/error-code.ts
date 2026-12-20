@@ -38,6 +38,7 @@ export enum ErrorCode {
   // 데이트
   DATE_NOT_FOUND = 'DATE_NOT_FOUND',
   DATE_NOT_ACTIVE = 'DATE_NOT_ACTIVE',
+  DATE_STAY_NOT_FOUND = 'DATE_STAY_NOT_FOUND',
 }
 
 interface ErrorDefinition {
@@ -107,5 +108,6 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, ErrorDefinition> = {
     status: HttpStatus.CONFLICT,
     message: 'Date has ended and no longer accepts locations',
   },
+  [ErrorCode.DATE_STAY_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Stay not found' },
   [ErrorCode.MESSAGE_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Message not found' },
 };

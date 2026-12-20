@@ -280,6 +280,7 @@ model DateSession {
   createdAt     DateTime       @default(now())
   couple        Couple         @relation(fields: [coupleId], references: [id], onDelete: Cascade)
   locations     DateLocation[]
+  stays         DateStay[]
 
   @@index([coupleId, localDate])
   @@index([status, startedAt])
@@ -299,4 +300,24 @@ model DateLocation {
   session       DateSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([sessionId, userId, recordedAt])
+}
+
+/// 머문 곳: 대표 트랙에서 반경 안에 최소 시간 이상 있었던 구간
+model DateStay {
+  id          String      @id @default(uuid())
+  sessionId   String
+  /// 시간순 번호 (0부터)
+  seq         Int
+  lat         Float
+  lng         Float
+  arrivedAt   DateTime
+  leftAt      DateTime
+  durationSec Int
+  placeName   String?
+  address     String?
+  /// 사용자가 직접 바꾼 이름 (요약을 다시 돌려도 유지)
+  nameEdited  Boolean     @default(false)
+  session     DateSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, seq])
 }

@@ -18,6 +18,8 @@ const baseSchema = z.object({
 
   /** 카카오 앱 ID(숫자). 토큰이 우리 앱에서 발급됐는지 확인 */
   KAKAO_APP_ID: z.string().regex(/^\d+$/, 'KAKAO_APP_ID must be numeric').optional(),
+  /** 카카오 REST API 키. 역지오코딩(머문 곳 이름)에 사용, 없으면 이름 없이 진행 */
+  KAKAO_REST_API_KEY: z.string().optional(),
   APPLE_BUNDLE_ID: z.string().optional(),
   APPLE_TEAM_ID: z.string().optional(),
   /** 쉼표 구분: iOS/Android/Web 클라이언트 ID */

@@ -12,4 +12,35 @@ export const DATE_CONFIG = {
     /** 서버 시각보다 이만큼(초)까지 앞선 기록 시각은 허용 (기기 시계 오차) */
     clockSkewSeconds: 60,
   },
+  summary: {
+    /** 두 포인트 사이 속도가 이보다 빠르면(m/s) GPS 튐으로 보고 버린다 */
+    glitchSpeedMps: 50,
+    /** 지도용 경로 단순화 허용 오차(m, Douglas-Peucker) */
+    simplifyToleranceM: 10,
+    /** 실패 시 재시도 횟수 포함 총 시도 */
+    attempts: 3,
+    retryDelayMs: 30_000,
+    /** 종료 후 늦게 올라온 포인트가 있으면 이만큼 기다렸다가 다시 계산 */
+    lateRecalcDelayMs: 30_000,
+  },
+  stays: {
+    /** 첫 포인트 기준 이 반경(m) 안에 계속 있으면 같은 곳 */
+    radiusM: 100,
+    /** 이 시간(분) 이상 머물러야 머문 곳 */
+    minMinutes: 10,
+    /** 반경 밖으로 튄 포인트가 이 개수 이하로 연달아 나오면 구간을 끊지 않는다 */
+    maxOutliers: 1,
+    /** 사용자가 바꾸는 장소 이름 최대 길이 */
+    placeNameMaxLength: 40,
+  },
+  geocoding: {
+    /** 근처 장소를 찾을 반경(m) */
+    searchRadiusM: 50,
+    /** 카카오 카테고리 그룹: 카페, 음식점, 관광명소, 문화시설, 숙박, 대형마트, 편의점 */
+    categories: ['CE7', 'FD6', 'AT4', 'CT1', 'AD5', 'MT1', 'CS2'],
+    /** 캐시 키 좌표 소수 자릿수 (4자리 ≈ 11m) */
+    cacheDecimals: 4,
+    cacheTtlDays: 30,
+    timeoutMs: 3_000,
+  },
 } as const;
