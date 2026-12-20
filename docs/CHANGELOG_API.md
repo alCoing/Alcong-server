@@ -2,6 +2,20 @@
 
 앱 팀이 바로 붙일 수 있도록 변경된 REST API·소켓 이벤트를 한 줄씩 남긴다. 최신이 위.
 
+## M15 알림 & 홈 & 위젯
+
+- `GET /v1/home` 에 `activeDate`(데이트 응답 또는 null), `monthDateCount`(이번 달 데이트 수, 커플 시간대), `recentDates`(최근 끝난 데이트 최대 3개, 목록 항목 형식) 추가.
+- `GET /v1/widgets/snapshot` 에 `activeDate`(`{ id, startedAt }` 또는 null), `latestDate`(`{ id, localDate, coverThumbUrl, placeNames }` 또는 null) 추가.
+- 데이트·수첩 알림 정리 (푸시 `data` 값은 모두 문자열, 상대 이름은 받는 사람이 정한 애칭):
+
+  | type                 | 받는 사람 | deeplink                    | data     |
+  | -------------------- | --------- | --------------------------- | -------- |
+  | `DATE_STARTED`       | 상대      | `alcong://dates/active`     | `dateId` |
+  | `DATE_SUMMARY_READY` | 둘 다     | `alcong://dates/{dateId}`   | `dateId` |
+  | `JOURNAL_UPDATED`    | 상대      | `alcong://journal/{dateId}` | `dateId` |
+
+- 소켓 이벤트 정리: `date:started`, `date:ended`(데이트 응답), `date:summary_ready` `{ dateId }`, `date:photos_added` `{ dateId, photoIds }`, `date:deleted` `{ dateId }`, `journal:updated` `{ dateId, userId, part }`.
+
 ## M14 수첩
 
 - 데이트가 끝나면 수첩 빈 페이지가 생긴다(기존에 끝난 데이트도 마이그레이션으로 생성). 진행 중 데이트의 페이지는 `404 JOURNAL_NOT_FOUND`.
