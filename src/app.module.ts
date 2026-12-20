@@ -5,6 +5,7 @@ import { AppConfigModule } from './config/config.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { CouplesModule } from './modules/couples/couples.module';
+import { DatesModule } from './modules/dates/dates.module';
 import { HealthModule } from './modules/health/health.module';
 import { HomeModule } from './modules/home/home.module';
 import { JobsModule } from './modules/jobs/jobs.module';
@@ -31,6 +32,7 @@ import { UsersModule } from './modules/users/users.module';
     StorageModule,
     NotificationsModule,
     CouplesModule,
+    DatesModule,
     HomeModule,
     MoodsModule,
     ChatModule,
