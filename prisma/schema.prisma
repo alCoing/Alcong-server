@@ -283,6 +283,7 @@ model DateSession {
   locations     DateLocation[]
   stays         DateStay[]
   photos        DatePhoto[]
+  journal       JournalEntry?
 
   @@index([coupleId, localDate])
   @@index([status, startedAt])
@@ -363,4 +364,63 @@ model DatePhoto {
 
   @@unique([uploaderId, clientAssetId])
   @@index([sessionId, takenAt])
+}
+
+enum JournalAttachmentKind {
+  DRAWING
+  STICKER
+}
+
+/// 수첩 '우리들의 만남' 페이지. 데이트 1개당 1장, 데이트가 끝나면 빈 초안이 생긴다
+model JournalEntry {
+  id           String              @id @default(uuid())
+  coupleId     String
+  sessionId    String              @unique
+  /// 데이트 날짜 (월 조회용, 커플 시간대)
+  localDate    DateTime            @db.Date
+  title        String?
+  coverPhotoId String?
+  /// 사진 배치 (사진 ID 순서). 없는 ID 는 무시하고, 빠진 사진은 촬영 시각순으로 뒤에 붙인다
+  photoOrder   String[]
+  /// 제목·대표 사진·배치 낙관적 잠금
+  version      Int                 @default(1)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @default(now())
+  session      DateSession         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  notes        JournalNote[]
+  attachments  JournalAttachment[]
+
+  @@index([coupleId, localDate])
+}
+
+/// 두 사람이 각자 남기는 한마디
+model JournalNote {
+  entryId   String
+  userId    String
+  text      String
+  updatedAt DateTime
+  entry     JournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@id([entryId, userId])
+}
+
+/// 손그림·스티커 꾸미기
+model JournalAttachment {
+  id          String                @id @default(uuid())
+  entryId     String
+  createdById String
+  kind        JournalAttachmentKind
+  imageKey    String?
+  sticker     String?
+  /// 0~1 상대 좌표
+  x           Float
+  y           Float
+  /// 도
+  rotation    Float                 @default(0)
+  scale       Float                 @default(1)
+  z           Int                   @default(0)
+  createdAt   DateTime              @default(now())
+  entry       JournalEntry          @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@index([entryId])
 }
