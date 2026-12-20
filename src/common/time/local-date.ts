@@ -54,3 +54,9 @@ export function localTimeToInstant(date: LocalDate, hhmm: string, timezone: stri
 export function isValidTimezone(timezone: string): boolean {
   return DateTime.local().setZone(timezone).isValid;
 }
+
+/** 'YYYY-MM' 달의 첫날과 다음 달 첫날 (local date, 끝은 미포함) */
+export function monthRange(month: string): { from: LocalDate; until: LocalDate } {
+  const first = DateTime.fromISO(`${month}-01`, { zone: 'utc' });
+  return { from: first.toISODate()!, until: first.plus({ months: 1 }).toISODate()! };
+}

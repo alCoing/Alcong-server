@@ -2,6 +2,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { DATE_CONFIG } from '../../config/date';
 import { GeocodingModule } from '../geocoding/geocoding.module';
+import { DateRecordsService } from './date-records.service';
 import { DatesController } from './dates.controller';
 import { DatesService } from './dates.service';
 import { DATE_QUEUE, DatesProcessor } from './dates.processor';
@@ -27,6 +28,7 @@ import { DateSummaryService } from './summary/date-summary.service';
     DatesService,
     DateSummaryService,
     DatePhotosService,
+    DateRecordsService,
     PhotoImageService,
     DatesProcessor,
   ],

@@ -2,6 +2,12 @@
 
 앱 팀이 바로 붙일 수 있도록 변경된 REST API·소켓 이벤트를 한 줄씩 남긴다. 최신이 위.
 
+## M13 조회
+
+- `GET /v1/dates/:id` 추가: 데이트 응답 + `route`(`[lat, lng]` 배열), `stays`(StayDto[]), `photos`(PhotoDto[], 촬영 시각순), `timeline`(`{ type: STAY|PHOTO, id, at }` 시간순). 요약 전에는 `route`, `stays` 가 빈 배열.
+- `GET /v1/dates?month=YYYY-MM&cursor=&limit=` 추가: 최신순(시작 시각) 커서 페이지 `{ items, nextCursor }`. 항목 `{ id, status, localDate, startedAt, endedAt, summaryStatus, distanceM, durationSec, photoCount, coverThumbUrl, placeNames }`. `month` 는 커플 시간대 기준 데이트 날짜의 월, 진행 중 데이트도 포함.
+- `DELETE /v1/dates/:id` 추가 (204): 둘 중 누구나. 경로·머문 곳·사진과 파일까지 삭제. 상대에게 소켓 `date:deleted` `{ dateId }`.
+
 ## M12 데이트 사진
 
 - 업로드 purpose `DATE_PHOTO` 추가 (JPEG/PNG/WebP. HEIC 은 앱에서 JPEG 로 바꿔 올림).

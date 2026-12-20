@@ -74,7 +74,17 @@ export async function resetState(prisma: PrismaService, redis: Redis): Promise<v
   const targets = tables.filter((t) => !KEEP_TABLES.includes(t.tablename));
   if (targets.length > 0) {
     const list = targets.map((t) => `"public"."${t.tablename}"`).join(', ');
-    await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
+    // 앞 테스트의 백그라운드 작업(요약·썸네일)과 잠금이 엇갈리면 교착이 날 수 있어 다시 시도
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
+        break;
+      } catch (e) {
+        const deadlock = e instanceof Error && e.message.includes('40P01');
+        if (!deadlock || attempt >= 5) throw e;
+        await new Promise((r) => setTimeout(r, 100 * attempt));
+      }
+    }
   }
   await redis.flushdb();
 }

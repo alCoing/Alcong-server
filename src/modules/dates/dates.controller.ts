@@ -9,6 +9,7 @@ import {
   Patch,
   ParseUUIDPipe,
   Post,
+  Query,
   Res,
   UseGuards,
 } from '@nestjs/common';
@@ -25,7 +26,9 @@ import { ApiErrors } from '../../common/decorators/api-errors.decorator';
 import { CoupleContext, CurrentCouple } from '../../common/decorators/current-couple.decorator';
 import { ErrorCode } from '../../common/errors/error-code';
 import { CoupleMemberGuard } from '../../common/guards/couple-member.guard';
+import { DateRecordsService } from './date-records.service';
 import { DatesService } from './dates.service';
+import { DateDetailDto, DatePageDto, ListDatesQueryDto } from './dto/date-record.dto';
 import { CreatePhotoDto, PhotoDto } from './dto/photo.dto';
 import { DatePhotosService } from './photos/date-photos.service';
 import { ActiveDateDto, DateDto } from './dto/date.dto';
@@ -41,6 +44,7 @@ export class DatesController {
   constructor(
     private readonly dates: DatesService,
     private readonly photos: DatePhotosService,
+    private readonly records: DateRecordsService,
   ) {}
 
   @Post()
@@ -160,5 +164,50 @@ export class DatesController {
     @Param('photoId', ParseUUIDPipe) photoId: string,
   ): Promise<void> {
     return this.photos.remove(couple, id, photoId);
+  }
+
+  @Get()
+  @ApiOperation({
+    summary: '데이트 기록 목록',
+    description: '최신순 커서 페이지. month(YYYY-MM)는 커플 시간대 기준 데이트 날짜의 월입니다.',
+  })
+  @ApiOkResponse({ type: DatePageDto })
+  @ApiErrors(ErrorCode.VALIDATION_FAILED, ErrorCode.DATE_NOT_FOUND)
+  list(
+    @CurrentCouple() couple: CoupleContext,
+    @Query() query: ListDatesQueryDto,
+  ): Promise<DatePageDto> {
+    return this.records.list(couple, query);
+  }
+
+  @Get(':id')
+  @ApiOperation({
+    summary: '데이트 상세 (지도 화면)',
+    description:
+      '요약, 경로, 머문 곳, 사진(썸네일·표시용 URL), 시간순 타임라인. ' +
+      '요약 전(summaryStatus PENDING)에는 route·stays 가 빈 배열입니다.',
+  })
+  @ApiOkResponse({ type: DateDetailDto })
+  @ApiErrors(ErrorCode.DATE_NOT_FOUND)
+  detail(
+    @CurrentCouple() couple: CoupleContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<DateDetailDto> {
+    return this.records.detail(couple, id);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: '데이트 삭제',
+    description: '둘 중 누구나. 경로·머문 곳·사진과 파일까지 삭제하고 상대에게 date:deleted.',
+  })
+  @ApiNoContentResponse()
+  @ApiErrors(ErrorCode.DATE_NOT_FOUND)
+  remove(
+    @CurrentCouple() couple: CoupleContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.records.remove(couple, id);
   }
 }
