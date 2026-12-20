@@ -5,10 +5,12 @@ import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { Clock } from '../../src/common/time/clock';
 import { SOCIAL_VERIFIERS } from '../../src/modules/auth/verifiers/social-verifier';
+import { GeocodingProvider } from '../../src/modules/geocoding/geocoding-provider';
 import { PushProvider } from '../../src/modules/notifications/push-provider';
 import { Storage } from '../../src/modules/storage/storage';
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { REDIS } from '../../src/redis/redis.module';
+import { FakeGeocodingProvider } from './fake-geocoding';
 import { FakePushProvider } from './fake-push';
 import { fakeSocialVerifiers } from './fake-social';
 import { FakeStorage } from './fake-storage';
@@ -21,6 +23,7 @@ export interface TestContext {
   clock: TestClock;
   push: FakePushProvider;
   storage: FakeStorage;
+  geocoding: FakeGeocodingProvider;
   prisma: PrismaService;
   redis: Redis;
   close: () => Promise<void>;
@@ -33,6 +36,7 @@ export async function createTestApp(
   const clock = new TestClock();
   const push = new FakePushProvider();
   const storage = new FakeStorage();
+  const geocoding = new FakeGeocodingProvider();
   let builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(Clock)
     .useValue(clock)
@@ -41,7 +45,9 @@ export async function createTestApp(
     .overrideProvider(PushProvider)
     .useValue(push)
     .overrideProvider(Storage)
-    .useValue(storage);
+    .useValue(storage)
+    .overrideProvider(GeocodingProvider)
+    .useValue(geocoding);
   if (customize) builder = customize(builder);
 
   const moduleRef = await builder.compile();
@@ -54,7 +60,7 @@ export async function createTestApp(
   const redis = app.get<Redis>(REDIS);
   await resetState(prisma, redis);
 
-  return { app, baseUrl, clock, push, storage, prisma, redis, close: () => app.close() };
+  return { app, baseUrl, clock, push, storage, geocoding, prisma, redis, close: () => app.close() };
 }
 
 /** 마이그레이션 기록은 비우지 않는다 */
