@@ -41,6 +41,13 @@ export enum ErrorCode {
   DATE_STAY_NOT_FOUND = 'DATE_STAY_NOT_FOUND',
   DATE_PHOTO_NOT_FOUND = 'DATE_PHOTO_NOT_FOUND',
   PHOTO_OUT_OF_DATE_RANGE = 'PHOTO_OUT_OF_DATE_RANGE',
+
+  // 수첩
+  JOURNAL_NOT_FOUND = 'JOURNAL_NOT_FOUND',
+  JOURNAL_VERSION_CONFLICT = 'JOURNAL_VERSION_CONFLICT',
+  JOURNAL_INVALID_PHOTO = 'JOURNAL_INVALID_PHOTO',
+  JOURNAL_ATTACHMENT_NOT_FOUND = 'JOURNAL_ATTACHMENT_NOT_FOUND',
+  JOURNAL_ATTACHMENT_LIMIT = 'JOURNAL_ATTACHMENT_LIMIT',
 }
 
 interface ErrorDefinition {
@@ -115,6 +122,26 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, ErrorDefinition> = {
   [ErrorCode.PHOTO_OUT_OF_DATE_RANGE]: {
     status: HttpStatus.UNPROCESSABLE_ENTITY,
     message: 'Photo was not taken during the date',
+  },
+  [ErrorCode.JOURNAL_NOT_FOUND]: {
+    status: HttpStatus.NOT_FOUND,
+    message: 'Journal page not found (the date may still be in progress)',
+  },
+  [ErrorCode.JOURNAL_VERSION_CONFLICT]: {
+    status: HttpStatus.CONFLICT,
+    message: 'Journal page was changed by someone else',
+  },
+  [ErrorCode.JOURNAL_INVALID_PHOTO]: {
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Photo does not belong to this date',
+  },
+  [ErrorCode.JOURNAL_ATTACHMENT_NOT_FOUND]: {
+    status: HttpStatus.NOT_FOUND,
+    message: 'Attachment not found',
+  },
+  [ErrorCode.JOURNAL_ATTACHMENT_LIMIT]: {
+    status: HttpStatus.CONFLICT,
+    message: 'Too many attachments on this page',
   },
   [ErrorCode.MESSAGE_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Message not found' },
 };
