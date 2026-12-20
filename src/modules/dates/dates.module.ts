@@ -4,7 +4,9 @@ import { DATE_CONFIG } from '../../config/date';
 import { GeocodingModule } from '../geocoding/geocoding.module';
 import { DatesController } from './dates.controller';
 import { DatesService } from './dates.service';
-import { DATE_QUEUE, DateSummaryProcessor } from './summary/date-summary.processor';
+import { DATE_QUEUE, DatesProcessor } from './dates.processor';
+import { DatePhotosService } from './photos/date-photos.service';
+import { PhotoImageService } from './photos/photo-image.service';
 import { DateSummaryService } from './summary/date-summary.service';
 
 @Module({
@@ -21,7 +23,13 @@ import { DateSummaryService } from './summary/date-summary.service';
     GeocodingModule,
   ],
   controllers: [DatesController],
-  providers: [DatesService, DateSummaryService, DateSummaryProcessor],
-  exports: [DatesService, DateSummaryService],
+  providers: [
+    DatesService,
+    DateSummaryService,
+    DatePhotosService,
+    PhotoImageService,
+    DatesProcessor,
+  ],
+  exports: [DatesService, DateSummaryService, DatePhotosService],
 })
 export class DatesModule {}

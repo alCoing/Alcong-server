@@ -2,6 +2,17 @@
 
 앱 팀이 바로 붙일 수 있도록 변경된 REST API·소켓 이벤트를 한 줄씩 남긴다. 최신이 위.
 
+## M12 데이트 사진
+
+- 업로드 purpose `DATE_PHOTO` 추가 (JPEG/PNG/WebP. HEIC 은 앱에서 JPEG 로 바꿔 올림).
+- `POST /v1/dates/:id/photos` 추가: `{ clientAssetId, key, takenAt, lat?, lng?, width?, height? }` → `PhotoDto` `{ id, dateId, uploaderId, takenAt, lat, lng, locationSource, width, height, imageStatus, thumbUrl, displayUrl }`. 새로 등록 201, 같은 `clientAssetId` 재등록은 기존 사진 200.
+- `locationSource`: `EXIF`(보낸 좌표), `ROUTE`(촬영 시각 ±10분 안의 내 경로, 없으면 상대 경로로 추정), `NONE`.
+- 촬영 시각이 데이트 시작 30분 전 ~ 종료 30분 후 밖이면 `422 PHOTO_OUT_OF_DATE_RANGE`.
+- 썸네일(긴 변 512px)·표시용(1600px) JPEG 를 서버가 만들고 EXIF 를 지운다. 만들기 전에는 `imageStatus: PENDING` 이고 URL 은 `null`, 끝까지 실패하면 `FAILED`. 원본 URL 은 주지 않는다.
+- `DELETE /v1/dates/:id/photos/:photoId` 추가 (204, 올린 사람만. 상대는 `403 FORBIDDEN`).
+- 소켓 `date:photos_added` `{ dateId, photoIds }` (상대에게).
+- 에러 코드 `DATE_PHOTO_NOT_FOUND`(404), `PHOTO_OUT_OF_DATE_RANGE`(422) 추가.
+
 ## M11 요약 & 머문 곳
 
 - 데이트 종료 후 서버가 요약을 계산한다. `summaryStatus` 가 `PENDING` → `READY`(또는 재시도 끝에 `FAILED`)로 바뀌고, `distanceM`, `movingSec` 가 채워진다.

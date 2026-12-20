@@ -112,7 +112,7 @@ export async function createCouple(
 export async function uploadKey(
   ctx: TestContext,
   user: TestUser,
-  purpose: 'DRAWING' | 'PHOTO' | 'PROFILE' | 'COUPLE_PHOTO',
+  purpose: 'DRAWING' | 'PHOTO' | 'PROFILE' | 'COUPLE_PHOTO' | 'DATE_PHOTO',
   contentType?: string,
 ): Promise<string> {
   const defaults: Record<string, string> = { DRAWING: 'image/png' };

@@ -25,6 +25,7 @@ enum UploadPurpose {
   PHOTO
   PROFILE
   COUPLE_PHOTO
+  DATE_PHOTO
 }
 
 enum MessageType {
@@ -281,6 +282,7 @@ model DateSession {
   couple        Couple         @relation(fields: [coupleId], references: [id], onDelete: Cascade)
   locations     DateLocation[]
   stays         DateStay[]
+  photos        DatePhoto[]
 
   @@index([coupleId, localDate])
   @@index([status, startedAt])
@@ -320,4 +322,45 @@ model DateStay {
   session     DateSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@unique([sessionId, seq])
+}
+
+enum ImageStatus {
+  PENDING
+  READY
+  FAILED
+}
+
+/// 사진 위치를 정한 방법
+enum PhotoLocationSource {
+  /// 사진 EXIF 위치
+  EXIF
+  /// 촬영 시각에 가장 가까운 경로 포인트로 추정
+  ROUTE
+  /// 알 수 없음
+  NONE
+}
+
+/// 데이트 중 찍은 사진. 원본은 보관만 하고 응답에는 EXIF 를 지운 썸네일·표시용만 준다
+model DatePhoto {
+  id             String              @id @default(uuid())
+  sessionId      String
+  coupleId       String
+  uploaderId     String
+  /// 기기 사진 보관함의 사진 ID (올린 사람별 중복 방지)
+  clientAssetId  String
+  originalKey    String
+  thumbKey       String?
+  displayKey     String?
+  imageStatus    ImageStatus         @default(PENDING)
+  takenAt        DateTime
+  lat            Float?
+  lng            Float?
+  locationSource PhotoLocationSource
+  width          Int?
+  height         Int?
+  createdAt      DateTime            @default(now())
+  session        DateSession         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([uploaderId, clientAssetId])
+  @@index([sessionId, takenAt])
 }

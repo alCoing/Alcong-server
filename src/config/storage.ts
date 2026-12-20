@@ -18,4 +18,6 @@ export const UPLOAD_CONTENT_TYPES: Record<UploadPurpose, readonly string[]> = {
   PHOTO: IMAGE_TYPES,
   PROFILE: IMAGE_TYPES,
   COUPLE_PHOTO: IMAGE_TYPES,
+  /** sharp 기본 빌드가 HEIC 을 못 읽어 앱이 JPEG 로 바꿔 올린다 */
+  DATE_PHOTO: ['image/jpeg', 'image/png', 'image/webp'],
 };

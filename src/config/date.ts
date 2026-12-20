@@ -33,6 +33,21 @@ export const DATE_CONFIG = {
     /** 사용자가 바꾸는 장소 이름 최대 길이 */
     placeNameMaxLength: 40,
   },
+  photos: {
+    /** 데이트 시작 전·종료 후 이 시간(분)까지 찍힌 사진은 받는다 */
+    rangeMarginMinutes: 30,
+    /** EXIF 위치가 없을 때 이 시간(분) 안의 경로 포인트로 위치를 추정 */
+    routeMatchMinutes: 10,
+    /** 썸네일 긴 변(px) */
+    thumbMaxPx: 512,
+    /** 표시용 이미지 긴 변(px) */
+    displayMaxPx: 1600,
+    jpegQuality: 82,
+    /** 이미지 생성 시도 횟수(재시도 포함) */
+    attempts: 3,
+    retryDelayMs: 10_000,
+    clientAssetIdMaxLength: 200,
+  },
   geocoding: {
     /** 근처 장소를 찾을 반경(m) */
     searchRadiusM: 50,

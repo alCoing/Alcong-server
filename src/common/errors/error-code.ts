@@ -39,6 +39,8 @@ export enum ErrorCode {
   DATE_NOT_FOUND = 'DATE_NOT_FOUND',
   DATE_NOT_ACTIVE = 'DATE_NOT_ACTIVE',
   DATE_STAY_NOT_FOUND = 'DATE_STAY_NOT_FOUND',
+  DATE_PHOTO_NOT_FOUND = 'DATE_PHOTO_NOT_FOUND',
+  PHOTO_OUT_OF_DATE_RANGE = 'PHOTO_OUT_OF_DATE_RANGE',
 }
 
 interface ErrorDefinition {
@@ -109,5 +111,10 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, ErrorDefinition> = {
     message: 'Date has ended and no longer accepts locations',
   },
   [ErrorCode.DATE_STAY_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Stay not found' },
+  [ErrorCode.DATE_PHOTO_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Photo not found' },
+  [ErrorCode.PHOTO_OUT_OF_DATE_RANGE]: {
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    message: 'Photo was not taken during the date',
+  },
   [ErrorCode.MESSAGE_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Message not found' },
 };
