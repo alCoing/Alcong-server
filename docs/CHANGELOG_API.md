@@ -2,6 +2,15 @@
 
 앱 팀이 바로 붙일 수 있도록 변경된 REST API·소켓 이벤트를 한 줄씩 남긴다. 최신이 위.
 
+## M10 데이트 세션 & 경로
+
+- `POST /v1/dates` 추가: 데이트 시작. 새로 만들면 201, 진행 중 데이트가 있으면 그 데이트를 200 으로 돌려줌(상대가 먼저 시작했으면 합류). 응답 `{ id, status, localDate, startedAt, endedAt, startedById, endedById, summaryStatus, distanceM, durationSec, ... }`.
+- `GET /v1/dates/active` 추가: `{ date }` (없으면 `{ date: null }`).
+- `POST /v1/dates/:id/end` 추가 (200): 둘 다 종료 가능, 이미 끝났으면 그대로 반환. 시작 후 12시간이 지나면 서버가 마지막 위치 시각으로 자동 종료(`endedById: null`).
+- `POST /v1/dates/:id/locations` 추가 (200): `{ points: [{ clientPointId(uuid), lat, lng, accuracy, speed?, recordedAt }] }` 1~500개 → `{ accepted, duplicated, rejected }`. 같은 `clientPointId` 는 한 번만 저장. 정확도 100m 초과·데이트 시간 밖 포인트는 `rejected`. 종료 후 10분까지 늦은 업로드 허용, 이후 `409 DATE_NOT_ACTIVE`. 사용자별 분당 60회.
+- 소켓 `date:started`, `date:ended` 추가 (payload 는 데이트 응답과 같음). 상대에게 `DATE_STARTED` 푸시.
+- 에러 코드 `DATE_NOT_FOUND`(404, 다른 커플 데이트 포함), `DATE_NOT_ACTIVE`(409) 추가.
+
 ## M9 개편 정리 (데이트 기록 앱 전환)
 
 - **제거**: `/v1/drawings*`, `/v1/topics*`, `/v1/canvas*`, `/v1/pet*`, `GET /v1/couple/partner-device` 와 관련 소켓 이벤트 `drawing:received`, `topic:*`, `canvas:*`, `pet:updated`, `xp:gained`, `presence:topic_canvas`.
