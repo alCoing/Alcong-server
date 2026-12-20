@@ -56,6 +56,17 @@ enum Mood {
   ANGRY
 }
 
+enum DateStatus {
+  ACTIVE
+  ENDED
+}
+
+enum SummaryStatus {
+  PENDING
+  READY
+  FAILED
+}
+
 enum Platform {
   IOS
   ANDROID
@@ -155,6 +166,7 @@ model Couple {
   createdAt      DateTime       @default(now())
   members        CoupleMember[]
   messages       Message[]
+  dates          DateSession[]
 
   @@index([status, purgeAfter])
 }
@@ -244,4 +256,47 @@ model Notification {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+/// 데이트 1회 (시작 ~ 종료). 커플당 ACTIVE 1개는 부분 유니크 인덱스(마이그레이션 raw SQL)로 보장
+model DateSession {
+  id            String         @id @default(uuid())
+  coupleId      String
+  startedById   String
+  endedById     String?
+  status        DateStatus     @default(ACTIVE)
+  startedAt     DateTime
+  endedAt       DateTime?
+  /// 시작 시각의 커플 시간대 날짜
+  localDate     DateTime       @db.Date
+  summaryStatus SummaryStatus  @default(PENDING)
+  distanceM     Int?
+  durationSec   Int?
+  movingSec     Int?
+  /// 단순화한 경로 [[lat, lng], ...]
+  route         Json?
+  /// 원본 위치 포인트를 지운 시각
+  rawPurgedAt   DateTime?
+  createdAt     DateTime       @default(now())
+  couple        Couple         @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  locations     DateLocation[]
+
+  @@index([coupleId, localDate])
+  @@index([status, startedAt])
+}
+
+/// 앱이 올린 위치 포인트. clientPointId 유니크로 멱등
+model DateLocation {
+  id            String      @id @default(uuid())
+  sessionId     String
+  userId        String
+  clientPointId String      @unique
+  lat           Float
+  lng           Float
+  accuracy      Float
+  speed         Float?
+  recordedAt    DateTime
+  session       DateSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, userId, recordedAt])
 }
