@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import sharp from 'sharp';
 import request from 'supertest';
+import { DateSummaryService } from '../../src/modules/dates/summary/date-summary.service';
 import { CleanupService } from '../../src/modules/jobs/cleanup.service';
 import { auth, createCouple, createUser, renewTokens, uploadKey } from '../utils/factories';
 import { settle, socketClient } from '../utils/socket-client';
@@ -164,5 +166,133 @@ describe('Cleanup jobs (e2e)', () => {
     // 살아 있는 소켓은 그대로
     expect(await ctx.redis.scard(`presence:${c.a.userId}:online`)).toBe(1);
     a.close();
+  });
+
+  describe('date data', () => {
+    const MIN = 60_000;
+
+    async function waitUntil(check: () => Promise<boolean>): Promise<void> {
+      for (let i = 0; i < 100; i++) {
+        if (await check()) return;
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      throw new Error('condition not met');
+    }
+
+    /** 위치 30개(1분 간격, 한곳에 머묾)와 사진 1장으로 끝난 데이트 */
+    async function endedDate(c: Awaited<ReturnType<typeof createCouple>>) {
+      const id: string = (
+        await http()
+          .post('/v1/dates')
+          .set(...auth(c.a))
+          .expect(201)
+      ).body.id;
+      const start = ctx.clock.now().getTime();
+      ctx.clock.advanceMinutes(40);
+      renewTokens(ctx, c.a, c.b);
+      await http()
+        .post(`/v1/dates/${id}/locations`)
+        .set(...auth(c.a))
+        .send({
+          points: Array.from({ length: 30 }, (_, k) => ({
+            clientPointId: randomUUID(),
+            lat: 37.5 + (k % 2) * 0.0001,
+            lng: 127,
+            accuracy: 5,
+            recordedAt: new Date(start + k * MIN).toISOString(),
+          })),
+        })
+        .expect(200);
+      const key = await uploadKey(ctx, c.a, 'DATE_PHOTO');
+      ctx.storage.put(
+        key,
+        await sharp({ create: { width: 32, height: 32, channels: 3, background: '#fff' } })
+          .jpeg()
+          .toBuffer(),
+      );
+      await http()
+        .post(`/v1/dates/${id}/photos`)
+        .set(...auth(c.a))
+        .send({
+          clientAssetId: randomUUID(),
+          key,
+          takenAt: new Date(start + 5 * MIN).toISOString(),
+        })
+        .expect(201);
+      await http()
+        .post(`/v1/dates/${id}/end`)
+        .set(...auth(c.a))
+        .expect(200);
+      await waitUntil(async () => {
+        const date = await ctx.prisma.dateSession.findUniqueOrThrow({ where: { id } });
+        const photo = await ctx.prisma.datePhoto.findFirstOrThrow({ where: { sessionId: id } });
+        return date.summaryStatus === 'READY' && photo.imageStatus === 'READY';
+      });
+      return id;
+    }
+
+    it('deletes raw location points 30 days after the end but keeps the summary', async () => {
+      const c = await createCouple(ctx);
+      const id = await endedDate(c);
+      const active = await createCouple(ctx);
+      await http()
+        .post('/v1/dates')
+        .set(...auth(active.a))
+        .expect(201);
+      const before = await ctx.prisma.dateSession.findUniqueOrThrow({ where: { id } });
+      expect(before.route).not.toEqual([]);
+      expect(await ctx.prisma.dateStay.count({ where: { sessionId: id } })).toBe(1);
+
+      ctx.clock.advanceDays(29);
+      expect(await cleanup.purgeRawLocations()).toBe(0);
+      expect(await ctx.prisma.dateLocation.count({ where: { sessionId: id } })).toBe(30);
+
+      ctx.clock.advanceDays(2);
+      expect(await cleanup.purgeRawLocations()).toBe(1);
+      expect(await cleanup.purgeRawLocations()).toBe(0);
+      expect(await ctx.prisma.dateLocation.count({ where: { sessionId: id } })).toBe(0);
+      const after = await ctx.prisma.dateSession.findUniqueOrThrow({ where: { id } });
+      expect(after.rawPurgedAt).not.toBeNull();
+      expect(after.route).toEqual(before.route);
+      expect(after.distanceM).toBe(before.distanceM);
+
+      // 다시 계산해도 요약이 비지 않는다
+      await ctx.app.get(DateSummaryService).summarize(id);
+      expect(await ctx.prisma.dateStay.count({ where: { sessionId: id } })).toBe(1);
+      // 진행 중 데이트는 건드리지 않는다
+      expect(await ctx.prisma.dateSession.count({ where: { rawPurgedAt: null } })).toBe(1);
+    });
+
+    it('deletes dates, photos, journal and their files with a disconnected couple', async () => {
+      const c = await createCouple(ctx);
+      const id = await endedDate(c);
+      const drawingKey = await uploadKey(ctx, c.b, 'DRAWING');
+      await http()
+        .post(`/v1/journal/${id}/attachments`)
+        .set(...auth(c.b))
+        .send({ kind: 'DRAWING', imageKey: drawingKey, x: 0.5, y: 0.5 })
+        .expect(201);
+      const photo = await ctx.prisma.datePhoto.findFirstOrThrow();
+      await http()
+        .delete('/v1/couple')
+        .set(...auth(c.a))
+        .expect(204);
+
+      ctx.clock.advanceDays(31);
+      expect(await cleanup.purgeDisconnectedCouples()).toBe(1);
+      for (const model of [
+        ctx.prisma.dateSession,
+        ctx.prisma.dateLocation,
+        ctx.prisma.dateStay,
+        ctx.prisma.datePhoto,
+        ctx.prisma.journalEntry,
+        ctx.prisma.journalAttachment,
+      ] as Array<{ count: () => Promise<number> }>) {
+        expect(await model.count()).toBe(0);
+      }
+      expect(ctx.storage.deleted).toEqual(
+        expect.arrayContaining([photo.originalKey, photo.thumbKey, photo.displayKey, drawingKey]),
+      );
+    });
   });
 });

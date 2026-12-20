@@ -98,6 +98,45 @@ describe('Rate limits (e2e)', () => {
     s.close();
   });
 
+  it('limits location uploads and photo registrations per user', async () => {
+    const c = await createCouple(ctx);
+    const missing = randomUUID();
+    const cases = [
+      {
+        name: 'locationUpload' as const,
+        call: () =>
+          http()
+            .post(`/v1/dates/${missing}/locations`)
+            .set(...auth(c.a))
+            .send({
+              points: [
+                {
+                  clientPointId: randomUUID(),
+                  lat: 37.5,
+                  lng: 127,
+                  accuracy: 5,
+                  recordedAt: '2026-12-10T03:00:00.000Z',
+                },
+              ],
+            }),
+      },
+      {
+        name: 'datePhoto' as const,
+        call: () =>
+          http()
+            .post(`/v1/dates/${missing}/photos`)
+            .set(...auth(c.a))
+            .send({ clientAssetId: randomUUID(), key: 'k', takenAt: '2026-12-10T03:00:00.000Z' }),
+      },
+    ];
+    for (const { name, call } of cases) {
+      // 없는 데이트라도 횟수는 센다 (404 를 이용한 탐색도 제한)
+      for (let i = 0; i < RATE_LIMITS[name].limit; i++) await call().expect(404);
+      const blocked = await call().expect(429);
+      expect(blocked.body.error.code).toBe('TOO_MANY_REQUESTS');
+    }
+  });
+
   it('limits socket events per connection', async () => {
     const c = await createCouple(ctx);
     const s = await socketClient(ctx, c.a.accessToken);
