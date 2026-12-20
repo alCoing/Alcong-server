@@ -41,7 +41,6 @@ src/
 prisma/
   schema.prisma
   migrations/
-  seed.ts            # (개편 후 시드 데이터 없음)
 test/
   e2e/               # 기능별 e2e
   utils/             # 테스트 앱 부트스트랩, 팩토리(사용자/커플 만들기), 가짜 소켓 클라이언트
@@ -56,7 +55,6 @@ docs/
 docker compose up -d          # postgres, redis, minio
 pnpm install
 pnpm prisma migrate dev
-pnpm prisma db seed
 pnpm start:dev
 pnpm lint                     # eslint + prettier 체크
 pnpm typecheck                # tsc --noEmit
@@ -143,7 +141,7 @@ pnpm test:e2e                 # Testcontainers 기반 e2e
 - [x] M8 운영 준비 (정리 작업, 레이트 리밋, 보안 점검, 부하 테스트)
 
 개편(데이트 기록 앱, #41)
-- [ ] M9 정리 (빠지는 기능 제거, 알림 종류 정리)
+- [x] M9 정리 (빠지는 기능 제거, 알림 종류 정리)
 - [ ] M10 데이트 세션 & 경로 (시작·종료·자동 종료, 위치 배치 업로드)
 - [ ] M11 요약 & 머문 곳 (거리·경로 단순화, 머문 곳, 역지오코딩)
 - [ ] M12 데이트 사진 (등록, 위치 추정, 썸네일·EXIF 제거)
