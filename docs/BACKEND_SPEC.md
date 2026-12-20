@@ -144,7 +144,7 @@
 ### 4.10 데이트 기록 조회
 - 상세(`GET /dates/:id`): 요약(거리·시간·이동 시간), 경로, 머문 곳(이름·주소·체류 시간), 사진(좌표·썸네일·표시용 URL), 시간순 타임라인(머문 곳과 사진을 시간 순서로 섞은 목록).
 - 목록(`GET /dates?month=YYYY-MM`): 커서 페이지네이션, 최신순. 항목: 날짜, 상태, 대표 사진 썸네일, 장소 이름 최대 3개, 거리, 시간, 사진 수. `month` 는 커플 시간대 기준 `localDate` 의 월.
-- 진행 중 데이트(`GET /dates/active`): 없으면 `null`.
+- 진행 중 데이트(`GET /dates/active`): `{ date }`, 없으면 `{ date: null }`.
 
 ### 4.11 수첩 '우리들의 만남'
 - 데이트 1개당 수첩 페이지 1장(`JournalEntry`). 데이트가 끝나면 빈 초안이 생긴다.
@@ -378,7 +378,7 @@ model JournalAttachment {
 | Method | Path | 설명 |
 |---|---|---|
 | POST | `/dates` | 데이트 시작(진행 중이면 그 데이트 반환). 새로 만들면 201, 기존이면 200 |
-| GET | `/dates/active` | 진행 중 데이트 또는 `null` |
+| GET | `/dates/active` | `{ date }` (진행 중 데이트, 없으면 `null`) |
 | POST | `/dates/:id/end` | 종료 |
 | GET | `/dates?month=&cursor=&limit=` | 목록 |
 | GET | `/dates/:id` | 상세(요약·경로·머문 곳·사진·타임라인) |
