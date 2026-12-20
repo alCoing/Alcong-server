@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { auth, createCouple, createUser, uploadKey } from '../utils/factories';
+import { auth, createCouple, createUser, renewTokens, uploadKey } from '../utils/factories';
 import { createTestApp, resetState, TestContext } from '../utils/test-app';
 
 describe('Home (e2e)', () => {
@@ -45,6 +45,60 @@ describe('Home (e2e)', () => {
       dayCount: 97,
       nextAnniversary: { kind: 'DAYS', value: 100, daysLeft: 3 },
       couplePhotoUrl: expect.stringContaining(photoKey),
+    });
+  });
+
+  it('shows the active date, this month count and recent ended dates', async () => {
+    const c = await createCouple(ctx);
+    let home = await http()
+      .get('/v1/home')
+      .set(...auth(c.a))
+      .expect(200);
+    expect(home.body).toMatchObject({ activeDate: null, monthDateCount: 0, recentDates: [] });
+
+    // 11월 데이트 1개 + 12월 데이트 4개 (마지막은 진행 중)
+    const ids: string[] = [];
+    for (const iso of [
+      '2026-11-20T03:00:00.000Z',
+      '2026-12-01T03:00:00.000Z',
+      '2026-12-03T03:00:00.000Z',
+      '2026-12-05T03:00:00.000Z',
+      '2026-12-10T03:00:00.000Z',
+    ]) {
+      ctx.clock.set(iso);
+      renewTokens(ctx, c.a, c.b);
+      const id = (
+        await http()
+          .post('/v1/dates')
+          .set(...auth(c.a))
+          .expect(201)
+      ).body.id as string;
+      ids.push(id);
+      if (iso !== '2026-12-10T03:00:00.000Z') {
+        await http()
+          .post(`/v1/dates/${id}/end`)
+          .set(...auth(c.a))
+          .expect(200);
+      }
+    }
+
+    home = await http()
+      .get('/v1/home')
+      .set(...auth(c.b))
+      .expect(200);
+    expect(home.body.activeDate).toMatchObject({ id: ids[4], status: 'ACTIVE' });
+    expect(home.body.monthDateCount).toBe(4);
+    expect(home.body.recentDates.map((d: { id: string }) => d.id)).toEqual([
+      ids[3],
+      ids[2],
+      ids[1],
+    ]);
+    expect(home.body.recentDates[0]).toMatchObject({
+      localDate: '2026-12-05',
+      status: 'ENDED',
+      photoCount: 0,
+      coverThumbUrl: null,
+      placeNames: [],
     });
   });
 
