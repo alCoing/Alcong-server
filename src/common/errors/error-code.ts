@@ -34,6 +34,10 @@ export enum ErrorCode {
 
   // 채팅
   MESSAGE_NOT_FOUND = 'MESSAGE_NOT_FOUND',
+
+  // 데이트
+  DATE_NOT_FOUND = 'DATE_NOT_FOUND',
+  DATE_NOT_ACTIVE = 'DATE_NOT_ACTIVE',
 }
 
 interface ErrorDefinition {
@@ -97,6 +101,11 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, ErrorDefinition> = {
   [ErrorCode.UNSUPPORTED_CONTENT_TYPE]: {
     status: HttpStatus.BAD_REQUEST,
     message: 'Content type is not allowed for this purpose',
+  },
+  [ErrorCode.DATE_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Date not found' },
+  [ErrorCode.DATE_NOT_ACTIVE]: {
+    status: HttpStatus.CONFLICT,
+    message: 'Date has ended and no longer accepts locations',
   },
   [ErrorCode.MESSAGE_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Message not found' },
 };
