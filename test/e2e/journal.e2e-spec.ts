@@ -78,7 +78,9 @@ describe('Journal (e2e)', () => {
     await waitUntil(
       async () =>
         (await ctx.prisma.datePhoto.count({ where: { sessionId: id, imageStatus: 'PENDING' } })) ===
-        0,
+          0 &&
+        (await ctx.prisma.dateSession.findUniqueOrThrow({ where: { id } })).summaryStatus !==
+          'PENDING',
     );
     return { id, photoIds };
   }

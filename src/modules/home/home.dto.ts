@@ -1,6 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { LatestChatDto } from '../chat/dto/chat.dto';
 import { AnniversaryDto } from '../couples/dto/couple.dto';
+import { DateListItemDto } from '../dates/dto/date-record.dto';
+import { DateDto } from '../dates/dto/date.dto';
 import { TodayMoodsDto } from '../moods/dto/mood.dto';
 
 export class HomeMeDto {
@@ -53,4 +55,16 @@ export class HomeDto {
     description: '"○○와 채팅": 최근 메시지 1개 + 안 읽은 수 (대화 없으면 null)',
   })
   latestChat: LatestChatDto | null;
+
+  @ApiProperty({ nullable: true, type: DateDto, description: '진행 중 데이트 (없으면 null)' })
+  activeDate: DateDto | null;
+
+  @ApiProperty({ example: 3, description: '이번 달(커플 시간대) 데이트 수' })
+  monthDateCount: number;
+
+  @ApiProperty({
+    type: [DateListItemDto],
+    description: '최근 끝난 데이트 최대 3개 (대표 사진·장소 이름 포함)',
+  })
+  recentDates: DateListItemDto[];
 }

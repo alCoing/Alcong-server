@@ -49,10 +49,18 @@ export class DateRecordsService {
         { startedAt: after.startedAt, id: { lt: after.id } },
       ];
     }
+    const rows = await this.items(where, limit + 1);
+    const hasMore = rows.length > limit;
+    const items = hasMore ? rows.slice(0, limit) : rows;
+    return { items, nextCursor: hasMore ? items[items.length - 1].id : null };
+  }
+
+  /** 최신순 목록 항목 (홈·위젯에서도 사용) */
+  async items(where: Prisma.DateSessionWhereInput, take: number): Promise<DateListItemDto[]> {
     const rows = await this.prisma.dateSession.findMany({
       where,
       orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
-      take: limit + 1,
+      take,
       include: {
         stays: {
           where: { placeName: { not: null } },
@@ -67,10 +75,8 @@ export class DateRecordsService {
         _count: { select: { photos: true } },
       },
     });
-    const hasMore = rows.length > limit;
-    const page = hasMore ? rows.slice(0, limit) : rows;
-    const items = await Promise.all(
-      page.map(async (row): Promise<DateListItemDto> => ({
+    return Promise.all(
+      rows.map(async (row): Promise<DateListItemDto> => ({
         id: row.id,
         status: row.status,
         localDate: dbToLocalDate(row.localDate),
@@ -87,7 +93,6 @@ export class DateRecordsService {
         ),
       })),
     );
-    return { items, nextCursor: hasMore ? page[page.length - 1].id : null };
   }
 
   /** 수첩 대표 사진(없으면 배치 첫 사진)의 썸네일. 아직 썸네일이 없으면 null */
