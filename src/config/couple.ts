@@ -15,5 +15,9 @@ export const COUPLE_CONFIG = {
   anniversary: {
     /** 100일 단위 기념일 */
     dayStep: 100,
+    /** 기념일 알림 시각(커플 시간대) */
+    alarmTime: '09:00',
+    /** 알림 시각 이후 이 시간(분) 안이면 발송. 예약 작업이 조금 늦어도 보낸다 */
+    alarmWindowMinutes: 30,
   },
 } as const;

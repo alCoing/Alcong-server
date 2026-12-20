@@ -2,7 +2,6 @@ import { BullModule, InjectQueue } from '@nestjs/bullmq';
 import { Module, OnApplicationBootstrap } from '@nestjs/common';
 import { Queue } from 'bullmq';
 import { AppConfigService } from '../../config/app-config.service';
-import { TopicsModule } from '../topics/topics.module';
 import { JobName, JobsProcessor, SCHEDULER_QUEUE } from './jobs.processor';
 import { CleanupService } from './cleanup.service';
 import { SchedulerService } from './scheduler.service';
@@ -34,7 +33,6 @@ function redisConnection(url: string) {
       name: SCHEDULER_QUEUE,
       defaultJobOptions: { removeOnComplete: 100, removeOnFail: 500 },
     }),
-    TopicsModule,
   ],
   providers: [SchedulerService, CleanupService, JobsProcessor],
   exports: [SchedulerService, CleanupService],
@@ -49,11 +47,8 @@ export class JobsModule implements OnApplicationBootstrap {
   async onApplicationBootstrap(): Promise<void> {
     if (!this.config.get('JOBS_ENABLED')) return;
     await this.queue.upsertJobScheduler(JobName.TICK, { every: 60_000 }, { name: JobName.TICK });
-    await this.queue.upsertJobScheduler(
-      JobName.PET_HUNGER,
-      { pattern: '0 * * * *' },
-      { name: JobName.PET_HUNGER },
-    );
+    // 개편으로 없어진 반복 작업(펫 배고픔) 제거
+    await this.queue.removeJobScheduler('pet-hunger');
     await this.queue.upsertJobScheduler(
       JobName.CLEANUP_HOURLY,
       { pattern: '30 * * * *' },
