@@ -2,6 +2,15 @@
 
 앱 팀이 바로 붙일 수 있도록 변경된 REST API·소켓 이벤트를 한 줄씩 남긴다. 최신이 위.
 
+## M11 요약 & 머문 곳
+
+- 데이트 종료 후 서버가 요약을 계산한다. `summaryStatus` 가 `PENDING` → `READY`(또는 재시도 끝에 `FAILED`)로 바뀌고, `distanceM`, `movingSec` 가 채워진다.
+- 소켓 `date:summary_ready` `{ dateId }` (둘 다), 푸시 `DATE_SUMMARY_READY` (딥링크 `alcong://dates/{dateId}`, data `dateId`).
+- 종료 후 10분 안에 늦게 올라온 포인트가 있으면 약 30초 뒤 요약을 다시 계산한다(알림은 다시 보내지 않음). 이때 머문 곳 `id` 가 바뀔 수 있다.
+- `PATCH /v1/dates/:id/stays/:stayId` 추가: `{ placeName }`(1~40자) → 머문 곳(`StayDto`: `id, seq, lat, lng, arrivedAt, leftAt, durationSec, placeName, address, nameEdited`). 직접 바꾼 이름은 다시 계산해도 유지.
+- 에러 코드 `DATE_STAY_NOT_FOUND`(404) 추가.
+- 경로·머문 곳 조회는 M13 의 `GET /v1/dates/:id` 에서 내려간다.
+
 ## M10 데이트 세션 & 경로
 
 - `POST /v1/dates` 추가: 데이트 시작. 새로 만들면 201, 진행 중 데이트가 있으면 그 데이트를 200 으로 돌려줌(상대가 먼저 시작했으면 합류). 응답 `{ id, status, localDate, startedAt, endedAt, startedById, endedById, summaryStatus, distanceM, durationSec, ... }`.
