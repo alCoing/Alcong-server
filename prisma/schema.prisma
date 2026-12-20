@@ -22,35 +22,9 @@ enum CoupleStatus {
 
 enum UploadPurpose {
   DRAWING
-  DRAWING_MONO
-  STROKES
   PHOTO
   PROFILE
   COUPLE_PHOTO
-}
-
-enum DrawingKind {
-  FREE
-  TOPIC
-  LOCKSCREEN
-  CHAT
-}
-
-enum PetSpecies {
-  ALKONG
-  DALKONG
-  KONGKONG
-}
-
-enum PetStage {
-  EGG
-  BABY
-  ADULT
-}
-
-enum TopicType {
-  SOLO
-  HALF_SPLIT
 }
 
 enum MessageType {
@@ -92,7 +66,6 @@ model User {
   name             String // 프로필 이름
   profileImageKey  String?
   timezone         String            @default("Asia/Seoul")
-  topicAlarmTime   String            @default("09:00") // HH:mm, 사용자 시간대
   createdAt        DateTime          @default(now())
   deletedAt        DateTime?
   identities       AuthIdentity[]
@@ -100,7 +73,6 @@ model User {
   refreshTokens    RefreshToken[]
   notificationPref NotificationPref?
   memberships      CoupleMember[]
-  drawings         Drawing[]
   moods            MoodEntry[]
   messages         Message[]
   notifications    Notification[]
@@ -152,15 +124,13 @@ model Device {
 }
 
 model NotificationPref {
-  userId         String  @id
-  drawing        Boolean @default(true)
-  chat           Boolean @default(true)
-  topic          Boolean @default(true)
-  partnerDrawing Boolean @default(true)
-  pet            Boolean @default(true)
-  anniversary    Boolean @default(true)
-  coupleEvents   Boolean @default(true)
-  user           User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       String  @id
+  chat         Boolean @default(true)
+  date         Boolean @default(true)
+  journal      Boolean @default(true)
+  anniversary  Boolean @default(true)
+  coupleEvents Boolean @default(true)
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model InviteCode {
@@ -175,25 +145,16 @@ model InviteCode {
 }
 
 model Couple {
-  id             String           @id @default(uuid())
-  status         CoupleStatus     @default(ACTIVE)
-  startedAt      DateTime?        @db.Date
-  timezone       String           @default("Asia/Seoul")
+  id             String         @id @default(uuid())
+  status         CoupleStatus   @default(ACTIVE)
+  startedAt      DateTime?      @db.Date
+  timezone       String         @default("Asia/Seoul")
   photoKey       String? // 홈 "우리 사진"
-  streak         Int              @default(0)
-  lastStreakDate DateTime?        @db.Date
   disconnectedAt DateTime?
   purgeAfter     DateTime?
-  createdAt      DateTime         @default(now())
+  createdAt      DateTime       @default(now())
   members        CoupleMember[]
-  drawings       Drawing[]
-  pet            Pet?
-  dailyActions   PetDailyAction[]
-  xpEvents       XpEvent[]
-  roomItems      CoupleRoomItem[]
-  topics         CoupleTopic[]
   messages       Message[]
-  canvasSessions CanvasSession[]
 
   @@index([status, purgeAfter])
 }
@@ -227,125 +188,6 @@ model Upload {
   @@index([coupleId])
 }
 
-model Drawing {
-  id           String      @id @default(uuid())
-  coupleId     String
-  authorId     String
-  kind         DrawingKind
-  imageKey     String // 컬러 PNG
-  monoKey      String? // 잠금화면용 흰색 단색 PNG
-  strokesKey   String? // 스트로크 JSON (S3)
-  width        Int?
-  height       Int?
-  topicEntryId String?     @unique
-  createdAt    DateTime    @default(now())
-  couple       Couple      @relation(fields: [coupleId], references: [id], onDelete: Cascade)
-  author       User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
-
-  @@index([coupleId, kind, createdAt])
-  @@index([coupleId, authorId, createdAt])
-}
-
-model Pet {
-  id                 String      @id @default(uuid())
-  coupleId           String      @unique
-  species            PetSpecies? // 부화 전 null
-  stage              PetStage    @default(EGG)
-  name               String? // 최대 8자
-  level              Int         @default(1)
-  exp                Int         @default(0)
-  hunger             Int         @default(20)
-  affection          Int         @default(50)
-  statsUpdatedAt     DateTime    @default(now())
-  hatchedAt          DateTime?
-  lastHungryPushDate DateTime?   @db.Date // 배고픔 푸시 하루 1회
-  couple             Couple      @relation(fields: [coupleId], references: [id], onDelete: Cascade)
-}
-
-/// 하루 행동 제한·경험치 집계 (커플 시간대 기준 날짜)
-model PetDailyAction {
-  coupleId    String
-  localDate   DateTime @db.Date
-  feeds       Int      @default(0) // 최대 3
-  pets        Int      @default(0) // 최대 5
-  xpEarned    Int      @default(0) // 하루 상한 150
-  chatXpCount Int      @default(0) // 최대 5
-  couple      Couple   @relation(fields: [coupleId], references: [id], onDelete: Cascade)
-
-  @@id([coupleId, localDate])
-}
-
-/// 경험치 지급 기록. 유니크 제약으로 같은 이벤트 중복 지급 방지(멱등)
-model XpEvent {
-  id        String   @id @default(uuid())
-  coupleId  String
-  userId    String? // 행동한 사람 (둘 다 같은 날 활동 판정)
-  kind      String // TOPIC_BOTH, STREAK_BONUS, DRAWING_SENT, CHAT, FEED, PET, BOTH_ACTIVE
-  refId     String // 관련 리소스 ID (NULL 은 유니크 비교가 안 되므로 필수)
-  localDate DateTime @db.Date
-  amount    Int
-  createdAt DateTime @default(now())
-  couple    Couple   @relation(fields: [coupleId], references: [id], onDelete: Cascade)
-
-  @@unique([coupleId, kind, refId, localDate])
-  @@index([coupleId, localDate])
-}
-
-/// 펫 방 꾸미기 카탈로그
-model RoomItem {
-  id          String @id // 예: ROUND_RUG, MUSHROOM_LAMP, SMALL_SOFA
-  name        String
-  unlockLevel Int    @default(1)
-}
-
-model CoupleRoomItem {
-  coupleId String
-  itemId   String
-  placed   Boolean @default(false)
-  couple   Couple  @relation(fields: [coupleId], references: [id], onDelete: Cascade)
-
-  @@id([coupleId, itemId])
-}
-
-/// 주제 풀
-model Topic {
-  id      String        @id @default(uuid())
-  title   String        @unique // "내 책상 위", "바다", "미래의 우리 집"
-  type    TopicType     @default(SOLO)
-  active  Boolean       @default(true)
-  couples CoupleTopic[]
-}
-
-/// 커플의 하루 주제. (coupleId, localDate) 유니크로 배정 멱등
-model CoupleTopic {
-  id         String       @id @default(uuid())
-  coupleId   String
-  topicId    String
-  localDate  DateTime     @db.Date
-  deadlineAt DateTime
-  revealedAt DateTime?
-  createdAt  DateTime     @default(now())
-  couple     Couple       @relation(fields: [coupleId], references: [id], onDelete: Cascade)
-  topic      Topic        @relation(fields: [topicId], references: [id])
-  entries    TopicEntry[]
-
-  @@unique([coupleId, localDate])
-  // 재출제 방지는 배정 로직이 담당 (풀 소진 시 가장 오래된 주제 재사용을 위해 유니크 대신 인덱스)
-  @@index([coupleId, topicId])
-}
-
-/// 각자의 제출. 제출 1회, 수정 불가
-model TopicEntry {
-  id            String      @id @default(uuid())
-  coupleTopicId String
-  userId        String
-  drawingId     String      @unique
-  submittedAt   DateTime    @default(now())
-  coupleTopic   CoupleTopic @relation(fields: [coupleTopicId], references: [id], onDelete: Cascade)
-
-  @@unique([coupleTopicId, userId])
-}
-
 /// 사용자별 하루 1개(수정 가능). localDate 는 커플 시간대 기준
 model MoodEntry {
   userId    String
@@ -368,7 +210,6 @@ model Message {
   type            MessageType
   text            String?
   photoKey        String?
-  drawingId       String?
   sticker         Sticker?
   createdAt       DateTime          @default(now())
   couple          Couple            @relation(fields: [coupleId], references: [id], onDelete: Cascade)
@@ -388,37 +229,6 @@ model MessageReaction {
   message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
 
   @@id([messageId, userId])
-}
-
-/// 같이 그리기 세션. 커플당 진행 중(active) 세션 최대 1개: 부분 유니크 인덱스(마이그레이션 SQL)
-model CanvasSession {
-  id        String         @id @default(uuid())
-  coupleId  String
-  active    Boolean        @default(true)
-  createdAt DateTime       @default(now())
-  endedAt   DateTime?
-  /// 보내기로 만든 FREE 그림
-  drawingId String?
-  couple    Couple         @relation(fields: [coupleId], references: [id], onDelete: Cascade)
-  strokes   CanvasStroke[]
-
-  @@index([coupleId])
-}
-
-/// 완성된 스트로크(canvas:stroke_end). 중계 중인 좌표(canvas:points)는 저장하지 않는다
-model CanvasStroke {
-  id        String        @id // 클라이언트 생성 UUID(멱등)
-  /// 그린 순서(스냅샷 정렬)
-  seq       Int           @unique @default(autoincrement())
-  sessionId String
-  authorId  String
-  data      Json // { color, width, points: [[x,y,t],...] }
-  /// 실행 취소 또는 전체 지우기
-  undone    Boolean       @default(false)
-  createdAt DateTime      @default(now())
-  session   CanvasSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-
-  @@index([sessionId, seq])
 }
 
 /// 앱 내 알림 목록(Figma "알림" 화면). 문구는 만들 때의 애칭으로 고정
