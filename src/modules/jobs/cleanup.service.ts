@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { DateStatus } from '@prisma/client';
 import { Clock } from '../../common/time/clock';
 import { CLEANUP_CONFIG } from '../../config/cleanup';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -40,12 +41,39 @@ export class CleanupService {
       if (keys.length > 0) await this.storage.delete(keys);
       await this.prisma.$transaction([
         this.prisma.upload.deleteMany({ where: { coupleId: id } }),
-        // 그림·펫·주제·채팅·캔버스 등은 FK cascade 로 함께 삭제
+        // 데이트(위치·머문 곳·사진·수첩)·채팅 등은 FK cascade 로 함께 삭제
         this.prisma.couple.deleteMany({ where: { id, status: 'DISCONNECTED' } }),
       ]);
     }
     if (couples.length > 0) this.logger.log(`purged couples=${couples.length}`);
     return couples.length;
+  }
+
+  /** 종료 후 보관 기간이 지난 데이트의 원본 위치 포인트 삭제. 요약(경로·머문 곳)은 남긴다 */
+  async purgeRawLocations(): Promise<number> {
+    const before = new Date(
+      this.clock.now().getTime() - CLEANUP_CONFIG.rawLocationRetentionDays * DAY_MS,
+    );
+    const sessions = await this.prisma.dateSession.findMany({
+      where: { status: DateStatus.ENDED, rawPurgedAt: null, endedAt: { lt: before } },
+      select: { id: true },
+      take: CLEANUP_CONFIG.rawLocationBatchSize,
+    });
+    let points = 0;
+    for (const { id } of sessions) {
+      const [{ count }] = await this.prisma.$transaction([
+        this.prisma.dateLocation.deleteMany({ where: { sessionId: id } }),
+        this.prisma.dateSession.update({
+          where: { id },
+          data: { rawPurgedAt: this.clock.now() },
+        }),
+      ]);
+      points += count;
+    }
+    if (sessions.length > 0) {
+      this.logger.log(`purged raw locations dates=${sessions.length} points=${points}`);
+    }
+    return sessions.length;
   }
 
   async deleteExpiredInviteCodes(): Promise<number> {
@@ -92,6 +120,7 @@ export class CleanupService {
 
   async daily(): Promise<void> {
     await this.purgeDisconnectedCouples();
+    await this.purgeRawLocations();
     await this.deleteOrphanUploads();
     await this.deleteOldNotifications();
   }
