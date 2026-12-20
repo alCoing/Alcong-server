@@ -3,7 +3,6 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  Matches,
   MaxLength,
   Validate,
   ValidatorConstraint,
@@ -40,9 +39,4 @@ export class UpdateMeDto {
   @IsOptional()
   @Validate(IsTimezone)
   timezone?: string;
-
-  @ApiPropertyOptional({ example: '09:00' })
-  @IsOptional()
-  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'topicAlarmTime must be HH:mm' })
-  topicAlarmTime?: string;
 }

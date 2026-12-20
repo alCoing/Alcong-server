@@ -28,7 +28,6 @@ describe('Me (e2e)', () => {
       id: user.userId,
       name: '민우',
       timezone: 'Asia/Seoul',
-      topicAlarmTime: '09:00',
       onboardingState: 'NEED_COUPLE',
       deviceId: user.deviceId,
       providers: ['KAKAO'],
@@ -49,16 +48,15 @@ describe('Me (e2e)', () => {
     const res = await http()
       .patch('/v1/me')
       .set(...auth(user))
-      .send({ name: '콩', timezone: 'America/New_York', topicAlarmTime: '21:30' })
+      .send({ name: '콩', timezone: 'America/New_York' })
       .expect(200);
     expect(res.body).toMatchObject({
       name: '콩',
       timezone: 'America/New_York',
-      topicAlarmTime: '21:30',
     });
   });
 
-  it('PATCH /me rejects invalid timezone and alarm time', async () => {
+  it('PATCH /me rejects invalid fields', async () => {
     const user = await createUser(ctx);
     await http()
       .patch('/v1/me')
@@ -68,7 +66,7 @@ describe('Me (e2e)', () => {
     await http()
       .patch('/v1/me')
       .set(...auth(user))
-      .send({ topicAlarmTime: '25:00' })
+      .send({ topicAlarmTime: '21:00' }) // 개편으로 없어진 필드
       .expect(400);
     await http()
       .patch('/v1/me')
@@ -113,20 +111,18 @@ describe('Me (e2e)', () => {
       .set(...auth(user))
       .expect(200);
     expect(initial.body).toEqual({
-      drawing: true,
       chat: true,
-      topic: true,
-      partnerDrawing: true,
-      pet: true,
+      date: true,
+      journal: true,
       anniversary: true,
       coupleEvents: true,
     });
     const res = await http()
       .patch('/v1/me/notification-prefs')
       .set(...auth(user))
-      .send({ chat: false, pet: false })
+      .send({ chat: false, date: false })
       .expect(200);
-    expect(res.body).toMatchObject({ chat: false, pet: false, drawing: true });
+    expect(res.body).toMatchObject({ chat: false, date: false, journal: true });
   });
 
   it('DELETE /me deletes the account and its data immediately', async () => {

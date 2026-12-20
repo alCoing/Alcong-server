@@ -17,7 +17,7 @@ docker build --target runtime -t alcong-server:<버전> .
 ```
 
 - `runtime`: 운영 의존성만 포함, `node` 사용자로 실행, `tini` 로 신호 처리.
-- `build`: prisma CLI 포함. 마이그레이션·시드 실행에 사용.
+- `build`: prisma CLI 포함. 마이그레이션 실행에 사용.
 
 ## 배포 순서
 
@@ -26,15 +26,11 @@ docker build --target runtime -t alcong-server:<버전> .
    docker build --target build -t alcong-server:<버전>-build .
    docker run --rm --env-file prod.env alcong-server:<버전>-build pnpm prisma migrate deploy
    ```
-2. 시드 (최초 1회, 주제 풀·방 아이템 카탈로그. 다시 실행해도 안전)
-   ```bash
-   docker run --rm --env-file prod.env alcong-server:<버전>-build pnpm prisma db seed
-   ```
-3. 서버 실행
+2. 서버 실행
    ```bash
    docker run -d --env-file prod.env -p 3000:3000 alcong-server:<버전>
    ```
-4. 헬스 체크: `GET /v1/health` → `{ status, db, redis }`, 이상 시 503. 로드밸런서 헬스 체크로 사용.
+3. 헬스 체크: `GET /v1/health` → `{ status, db, redis }`, 이상 시 503. 로드밸런서 헬스 체크로 사용.
 
 ## 환경 변수 (운영)
 
@@ -66,7 +62,7 @@ Oracle Cloud 로 이전할 예정. 절차는 [ORACLE_MIGRATION.md](./ORACLE_MIGR
    - `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `REDIS_URL=${{Redis.REDIS_URL}}` (내부 네트워크, DB 는 외부에 공개하지 않음)
    - `NODE_ENV=production`, `TRUST_PROXY_HOPS=1`, `SWAGGER_ENABLED=false`, `JOBS_ENABLED=true`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`
    - `S3_ENDPOINT`, `S3_REGION=auto`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_FORCE_PATH_STYLE=false` (`railway bucket credentials` 값, virtual-host 방식)
-3. 서비스 설정: 배포 전 명령 `npm run deploy:prepare`(마이그레이션 + 카탈로그 시드), 헬스 체크 `/v1/health`.
+3. 서비스 설정: 배포 전 명령 `npm run deploy:prepare`(마이그레이션), 헬스 체크 `/v1/health`.
    - `railway up` 으로 올릴 때는 `railway.json` 의 deploy 설정이 적용되지 않아 서비스 설정에 직접 넣었다(대시보드 Settings 또는 `serviceInstanceUpdate` API).
 4. 배포: Railway 가 GitHub(`alCoing/Alcong-server`, `main`)에 연결돼 있어 머지되면 **CI 통과를 기다린 뒤**(Wait for CI) 자동 배포한다. 수동 배포는 로컬에서 `railway up -s api`. 도메인은 `railway domain -s api`.
 

@@ -12,13 +12,13 @@ export class NotificationItemDto {
   @ApiProperty({ enum: NotificationType })
   type: NotificationType;
 
-  @ApiProperty({ example: '자기가 그림을 보냈어요' })
+  @ApiProperty({ example: '자기가 수첩에 한마디 남겼어요' })
   title: string;
 
-  @ApiProperty({ example: '눌러서 그림 보기' })
+  @ApiProperty({ example: '우리들의 만남에서 확인해보세요' })
   body: string;
 
-  @ApiProperty({ nullable: true, type: String, example: 'alcong://drawings/{id}' })
+  @ApiProperty({ nullable: true, type: String, example: 'alcong://journal/{dateId}' })
   deeplink: string | null;
 
   @ApiProperty()

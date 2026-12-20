@@ -17,7 +17,6 @@ import {
   CoupleDto,
   InviteCodeDto,
   JoinCoupleDto,
-  PartnerDeviceDto,
   UpdateCoupleDto,
   UpdateCoupleMeDto,
 } from './dto/couple.dto';
@@ -96,15 +95,6 @@ export class CouplesController {
     @Body() dto: UpdateCoupleMeDto,
   ): Promise<CoupleDto> {
     return this.couples.setNickname(couple, dto.nicknameForPartner);
-  }
-
-  @Get('partner-device')
-  @UseGuards(CoupleMemberGuard)
-  @ApiOperation({ summary: '상대 기기 플랫폼·화면 크기 (잠금화면 미리보기용)' })
-  @ApiOkResponse({ type: PartnerDeviceDto })
-  @ApiErrors(ErrorCode.COUPLE_NOT_FOUND, ErrorCode.NOT_FOUND)
-  partnerDevice(@CurrentCouple() couple: CoupleContext): Promise<PartnerDeviceDto> {
-    return this.couples.partnerDevice(couple);
   }
 
   @Delete()

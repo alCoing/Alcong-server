@@ -9,8 +9,7 @@ export class PresignDto {
 
   @ApiProperty({
     example: 'image/png',
-    description:
-      'DRAWING/DRAWING_MONO: image/png, STROKES: application/json, 사진: image/png|jpeg|webp|heic',
+    description: 'DRAWING(손그림): image/png, PHOTO·PROFILE·COUPLE_PHOTO: image/png|jpeg|webp|heic',
   })
   @IsString()
   @MaxLength(100)

@@ -1,5 +1,4 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Platform } from '@prisma/client';
 import { Transform } from 'class-transformer';
 import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { COUPLE_CONFIG } from '../../../config/couple';
@@ -80,9 +79,6 @@ export class CoupleDto {
   @ApiProperty({ nullable: true, type: String, description: '우리 사진 presigned URL' })
   photoUrl: string | null;
 
-  @ApiProperty({ example: 0, description: '연속 기록 일수' })
-  streak: number;
-
   @ApiProperty({ example: 'Asia/Seoul' })
   timezone: string;
 
@@ -112,17 +108,6 @@ export class UpdateCoupleMeDto {
   @IsString()
   @MaxLength(COUPLE_CONFIG.nicknameMaxLength)
   nicknameForPartner: string;
-}
-
-export class PartnerDeviceDto {
-  @ApiProperty({ enum: Platform })
-  platform: Platform;
-
-  @ApiProperty({ nullable: true, type: Number, example: 1179 })
-  screenWidth: number | null;
-
-  @ApiProperty({ nullable: true, type: Number, example: 2556 })
-  screenHeight: number | null;
 }
 
 export class CoupleSummaryDto {

@@ -7,7 +7,6 @@ export const SCHEDULER_QUEUE = 'scheduler';
 
 export enum JobName {
   TICK = 'tick',
-  PET_HUNGER = 'pet-hunger',
   CLEANUP_HOURLY = 'cleanup-hourly',
   CLEANUP_DAILY = 'cleanup-daily',
 }
@@ -25,8 +24,6 @@ export class JobsProcessor extends WorkerHost {
     switch (job.name as JobName) {
       case JobName.TICK:
         return this.scheduler.tick();
-      case JobName.PET_HUNGER:
-        return this.scheduler.checkPetHunger();
       case JobName.CLEANUP_HOURLY:
         return this.cleanup.hourly();
       case JobName.CLEANUP_DAILY:

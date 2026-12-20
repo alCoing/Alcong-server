@@ -28,31 +28,12 @@ export enum ErrorCode {
   COUPLE_NOT_FOUND = 'COUPLE_NOT_FOUND',
   INVALID_START_DATE = 'INVALID_START_DATE',
 
-  // 업로드 / 그림
+  // 업로드
   INVALID_UPLOAD_KEY = 'INVALID_UPLOAD_KEY',
   UNSUPPORTED_CONTENT_TYPE = 'UNSUPPORTED_CONTENT_TYPE',
-  DRAWING_NOT_FOUND = 'DRAWING_NOT_FOUND',
-
-  // 펫
-  PET_ALREADY_HATCHED = 'PET_ALREADY_HATCHED',
-  PET_NOT_HATCHED = 'PET_NOT_HATCHED',
-  COUPLE_INFO_REQUIRED = 'COUPLE_INFO_REQUIRED',
-  DAILY_LIMIT_REACHED = 'DAILY_LIMIT_REACHED',
-  ROOM_ITEM_NOT_FOUND = 'ROOM_ITEM_NOT_FOUND',
-  ROOM_ITEM_LOCKED = 'ROOM_ITEM_LOCKED',
-
-  // 오늘의 주제
-  TOPIC_NOT_FOUND = 'TOPIC_NOT_FOUND',
-  TOPIC_ALREADY_SUBMITTED = 'TOPIC_ALREADY_SUBMITTED',
-  TOPIC_CLOSED = 'TOPIC_CLOSED',
 
   // 채팅
   MESSAGE_NOT_FOUND = 'MESSAGE_NOT_FOUND',
-
-  // 같이 그리기
-  CANVAS_SESSION_NOT_FOUND = 'CANVAS_SESSION_NOT_FOUND',
-  CANVAS_NOT_JOINED = 'CANVAS_NOT_JOINED',
-  STROKE_NOT_FOUND = 'STROKE_NOT_FOUND',
 }
 
 interface ErrorDefinition {
@@ -117,36 +98,5 @@ export const ERROR_DEFINITIONS: Record<ErrorCode, ErrorDefinition> = {
     status: HttpStatus.BAD_REQUEST,
     message: 'Content type is not allowed for this purpose',
   },
-  [ErrorCode.DRAWING_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Drawing not found' },
-  [ErrorCode.PET_ALREADY_HATCHED]: { status: HttpStatus.CONFLICT, message: 'Pet already hatched' },
-  [ErrorCode.PET_NOT_HATCHED]: { status: HttpStatus.BAD_REQUEST, message: 'Pet is still an egg' },
-  [ErrorCode.COUPLE_INFO_REQUIRED]: {
-    status: HttpStatus.BAD_REQUEST,
-    message: 'Couple start date is required first',
-  },
-  [ErrorCode.DAILY_LIMIT_REACHED]: {
-    status: HttpStatus.TOO_MANY_REQUESTS,
-    message: 'Daily limit reached',
-  },
-  [ErrorCode.ROOM_ITEM_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Room item not found' },
-  [ErrorCode.ROOM_ITEM_LOCKED]: {
-    status: HttpStatus.FORBIDDEN,
-    message: 'Room item is not unlocked yet',
-  },
-  [ErrorCode.TOPIC_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Topic not found' },
-  [ErrorCode.TOPIC_ALREADY_SUBMITTED]: {
-    status: HttpStatus.CONFLICT,
-    message: 'Already submitted. Submissions cannot be changed',
-  },
-  [ErrorCode.TOPIC_CLOSED]: { status: HttpStatus.GONE, message: 'Topic deadline has passed' },
   [ErrorCode.MESSAGE_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Message not found' },
-  [ErrorCode.CANVAS_SESSION_NOT_FOUND]: {
-    status: HttpStatus.NOT_FOUND,
-    message: 'No active canvas session',
-  },
-  [ErrorCode.CANVAS_NOT_JOINED]: {
-    status: HttpStatus.CONFLICT,
-    message: 'Join the canvas first (canvas:join)',
-  },
-  [ErrorCode.STROKE_NOT_FOUND]: { status: HttpStatus.NOT_FOUND, message: 'Stroke not found' },
 };

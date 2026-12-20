@@ -12,7 +12,6 @@ cp .env.example .env          # 포트가 겹치면 POSTGRES_PORT 등을 바꾼�
 docker compose up -d          # postgres, redis, s3(SeaweedFS)
 pnpm install
 pnpm prisma migrate dev
-pnpm prisma db seed
 pnpm start:dev                # http://localhost:3000/docs
 ```
 

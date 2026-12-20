@@ -2,6 +2,18 @@
 
 앱 팀이 바로 붙일 수 있도록 변경된 REST API·소켓 이벤트를 한 줄씩 남긴다. 최신이 위.
 
+## M9 개편 정리 (데이트 기록 앱 전환)
+
+- **제거**: `/v1/drawings*`, `/v1/topics*`, `/v1/canvas*`, `/v1/pet*`, `GET /v1/couple/partner-device` 와 관련 소켓 이벤트 `drawing:received`, `topic:*`, `canvas:*`, `pet:updated`, `xp:gained`, `presence:topic_canvas`.
+- `presence:update` payload 가 `{ userId, online }` 로 줄었다 (`inCanvas`, `inTopicCanvas` 제거).
+- 채팅 `DRAWING` 메시지는 `drawingId` 대신 `photoKey`(업로드 purpose `DRAWING`, PNG)로 보낸다. 응답의 `drawing` 필드는 없어지고 이미지는 `photoUrl`.
+- 업로드 purpose `DRAWING_MONO`, `STROKES` 제거.
+- `GET /v1/me`·`PATCH /v1/me` 에서 `topicAlarmTime` 제거. 온보딩 상태에서 `NEED_PET` 제거 (`NEED_COUPLE` → `NEED_COUPLE_INFO` → `DONE`).
+- `GET /v1/couple` 응답에서 `streak` 제거.
+- `GET /v1/home` 응답에서 `streak`, `partnerLatestDrawing`, `pet`, `todayTopic` 제거 (데이트 요약은 M15 에서 추가).
+- `GET /v1/widgets/snapshot` 이 `generatedAt`, `dayCount`, `nextAnniversary`, `partner` 만 남김 (데이트 필드는 M15 에서 추가).
+- 알림 설정이 `chat`, `date`, `journal`, `anniversary`, `coupleEvents` 로 바뀜. 알림 종류는 `DATE_STARTED`, `DATE_SUMMARY_READY`, `JOURNAL_UPDATED`, `CHAT_MESSAGE`, `ANNIVERSARY`, `COUPLE_CONNECTED`, `COUPLE_DISCONNECTED`, `PARTNER_DELETED`.
+
 ## M1 인증
 
 - `POST /v1/auth/login` 추가: `{ provider, token, device }` → `{ accessToken, refreshToken, accessTokenExpiresAt, user, onboardingState }`.

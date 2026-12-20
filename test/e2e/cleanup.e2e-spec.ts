@@ -1,14 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { CleanupService } from '../../src/modules/jobs/cleanup.service';
-import {
-  auth,
-  createCouple,
-  createUser,
-  renewTokens,
-  sendDrawing,
-  uploadKey,
-} from '../utils/factories';
+import { auth, createCouple, createUser, renewTokens, uploadKey } from '../utils/factories';
 import { settle, socketClient } from '../utils/socket-client';
 import { createTestApp, resetState, TestContext } from '../utils/test-app';
 
@@ -37,14 +30,23 @@ describe('Cleanup jobs (e2e)', () => {
     it('purges couple data and files after the retention period, keeps others', async () => {
       const gone = await createCouple(ctx);
       const kept = await createCouple(ctx);
-      const drawing = await sendDrawing(ctx, gone.a);
+      const drawingKey = await uploadKey(ctx, gone.a, 'DRAWING');
+      await http()
+        .post('/v1/chat/messages')
+        .set(...auth(gone.a))
+        .send({ clientMessageId: randomUUID(), type: 'DRAWING', photoKey: drawingKey })
+        .expect(201);
       const photoKey = await uploadKey(ctx, gone.a, 'PHOTO');
       await http()
         .post('/v1/chat/messages')
         .set(...auth(gone.a))
         .send({ clientMessageId: randomUUID(), type: 'PHOTO', photoKey })
         .expect(201);
-      const keptDrawing = await sendDrawing(ctx, kept.a);
+      const keptMessage = await http()
+        .post('/v1/chat/messages')
+        .set(...auth(kept.a))
+        .send({ clientMessageId: randomUUID(), type: 'TEXT', text: '남아요' })
+        .expect(201);
       await http()
         .delete('/v1/couple')
         .set(...auth(gone.a))
@@ -59,16 +61,15 @@ describe('Cleanup jobs (e2e)', () => {
       ctx.clock.advanceDays(2);
       await cleanup.purgeDisconnectedCouples();
       expect(await ctx.prisma.couple.count({ where: { id: gone.coupleId } })).toBe(0);
-      expect(await ctx.prisma.drawing.count({ where: { coupleId: gone.coupleId } })).toBe(0);
       expect(await ctx.prisma.message.count({ where: { coupleId: gone.coupleId } })).toBe(0);
       expect(await ctx.prisma.upload.count({ where: { coupleId: gone.coupleId } })).toBe(0);
-      expect(ctx.storage.deleted).toEqual(expect.arrayContaining([drawing.imageKey, photoKey]));
+      expect(ctx.storage.deleted).toEqual(expect.arrayContaining([drawingKey, photoKey]));
       expect(ctx.storage.deleted.every((k) => k.startsWith(`couples/${gone.coupleId}/`))).toBe(
         true,
       );
 
       // 다른 커플과 사용자 계정은 그대로
-      expect(await ctx.prisma.drawing.count({ where: { id: keptDrawing.id } })).toBe(1);
+      expect(await ctx.prisma.message.count({ where: { id: keptMessage.body.id } })).toBe(1);
       expect(await ctx.prisma.user.count({ where: { id: gone.a.userId } })).toBe(1);
 
       // 다시 실행해도 안전
@@ -106,7 +107,12 @@ describe('Cleanup jobs (e2e)', () => {
   it('deletes unattached uploads after the grace period', async () => {
     const c = await createCouple(ctx);
     const orphan = await uploadKey(ctx, c.a, 'DRAWING');
-    const used = await sendDrawing(ctx, c.a);
+    const used = await uploadKey(ctx, c.a, 'PHOTO');
+    await http()
+      .post('/v1/chat/messages')
+      .set(...auth(c.a))
+      .send({ clientMessageId: randomUUID(), type: 'PHOTO', photoKey: used })
+      .expect(201);
 
     ctx.clock.advanceHours(23);
     renewTokens(ctx, c.a);
@@ -116,16 +122,22 @@ describe('Cleanup jobs (e2e)', () => {
     await cleanup.deleteOrphanUploads();
     expect(ctx.storage.deleted).toEqual([orphan]);
     const keys = (await ctx.prisma.upload.findMany()).map((u) => u.key);
-    expect(keys).toEqual(expect.arrayContaining([used.imageKey, fresh]));
+    expect(keys).toEqual(expect.arrayContaining([used, fresh]));
     expect(keys).not.toContain(orphan);
   });
 
   it('deletes old in-app notifications', async () => {
     const c = await createCouple(ctx);
-    await sendDrawing(ctx, c.a);
+    const chat = () =>
+      http()
+        .post('/v1/chat/messages')
+        .set(...auth(c.a))
+        .send({ clientMessageId: randomUUID(), type: 'TEXT', text: '안녕' })
+        .expect(201);
+    await chat();
     ctx.clock.advanceDays(89);
     renewTokens(ctx, c.a);
-    await sendDrawing(ctx, c.a);
+    await chat();
     ctx.clock.advanceDays(2);
 
     await cleanup.deleteOldNotifications();
@@ -139,7 +151,6 @@ describe('Cleanup jobs (e2e)', () => {
     await a.first('presence:update');
     // 다른 인스턴스가 죽으면서 남긴 소켓 ID
     await ctx.redis.sadd(`presence:${c.b.userId}:online`, 'dead-socket');
-    await ctx.redis.sadd(`presence:${c.b.userId}:topic`, 'dead-socket');
     const b = await socketClient(ctx, c.b.accessToken);
     await settle();
     b.close();
@@ -148,12 +159,7 @@ describe('Cleanup jobs (e2e)', () => {
 
     const offline = a.next('presence:update');
     await cleanup.prunePresence();
-    expect(await offline).toEqual({
-      userId: c.b.userId,
-      online: false,
-      inCanvas: false,
-      inTopicCanvas: false,
-    });
+    expect(await offline).toEqual({ userId: c.b.userId, online: false });
     expect(await ctx.redis.exists(`presence:${c.b.userId}:online`)).toBe(0);
     // 살아 있는 소켓은 그대로
     expect(await ctx.redis.scard(`presence:${c.a.userId}:online`)).toBe(1);

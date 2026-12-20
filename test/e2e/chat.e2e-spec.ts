@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { auth, createCouple, createUser, sendDrawing, uploadKey } from '../utils/factories';
+import { auth, createCouple, createUser, uploadKey } from '../utils/factories';
 import { settle, socketClient } from '../utils/socket-client';
 import { createTestApp, resetState, TestContext } from '../utils/test-app';
 
@@ -11,7 +11,6 @@ interface Message {
   type: string;
   text: string | null;
   photoUrl: string | null;
-  drawing: { id: string } | null;
   sticker: string | null;
   createdAt: string;
 }
@@ -62,7 +61,6 @@ describe('Chat (e2e)', () => {
         type: 'TEXT',
         text: '오늘 뭐해?',
         photoUrl: null,
-        drawing: null,
         sticker: null,
       });
       expect(await partnerGot).toEqual(ack.message);
@@ -139,14 +137,25 @@ describe('Chat (e2e)', () => {
         .expect(201);
       expect(photo.body.photoUrl).toEqual(expect.any(String));
 
-      // 상대가 보낸 그림도 채팅으로 공유할 수 있다
-      const drawing = await sendDrawing(ctx, c.b);
-      const shared = await http()
+      // 손그림은 DRAWING 용도로 올린 이미지 키
+      const drawingKey = await uploadKey(ctx, c.a, 'DRAWING');
+      const drawing = await http()
         .post('/v1/chat/messages')
         .set(...auth(c.a))
-        .send({ clientMessageId: randomUUID(), type: 'DRAWING', drawingId: drawing.id })
+        .send({ clientMessageId: randomUUID(), type: 'DRAWING', photoKey: drawingKey })
         .expect(201);
-      expect(shared.body.drawing).toMatchObject({ id: drawing.id, imageUrl: expect.any(String) });
+      expect(drawing.body).toMatchObject({
+        type: 'DRAWING',
+        photoUrl: expect.stringContaining(drawingKey),
+      });
+
+      // 사진 키로 손그림을 보내거나 그 반대는 안 된다
+      const photoAsDrawing = await uploadKey(ctx, c.a, 'PHOTO');
+      await http()
+        .post('/v1/chat/messages')
+        .set(...auth(c.a))
+        .send({ clientMessageId: randomUUID(), type: 'DRAWING', photoKey: photoAsDrawing })
+        .expect(400);
 
       const sticker = await http()
         .post('/v1/chat/messages')
@@ -189,35 +198,12 @@ describe('Chat (e2e)', () => {
       const stolen = await send({ type: 'PHOTO', photoKey: partnerKey }).expect(400);
       expect(stolen.body.error.code).toBe('INVALID_UPLOAD_KEY');
 
-      // 다른 커플의 그림
+      // 다른 커플이 올린 손그림 키
       const other = await createCouple(ctx);
-      const foreign = await sendDrawing(ctx, other.a);
-      const res = await send({ type: 'DRAWING', drawingId: foreign.id }).expect(404);
-      expect(res.body.error.code).toBe('DRAWING_NOT_FOUND');
+      const foreign = await uploadKey(ctx, other.a, 'DRAWING');
+      const res = await send({ type: 'DRAWING', photoKey: foreign }).expect(400);
+      expect(res.body.error.code).toBe('INVALID_UPLOAD_KEY');
       expect(await ctx.prisma.message.count()).toBe(0);
-    });
-
-    it('cannot share an unrevealed topic drawing through chat', async () => {
-      const c = await createCouple(ctx);
-      const imageKey = await uploadKey(ctx, c.a, 'DRAWING');
-      await http()
-        .post('/v1/topics/today/entries')
-        .set(...auth(c.a))
-        .send({ drawing: { imageKey, width: 1080, height: 1080 } })
-        .expect(201);
-      const entry = await ctx.prisma.topicEntry.findFirstOrThrow({
-        where: { userId: c.a.userId },
-      });
-      const partner = await socketClient(ctx, c.b.accessToken);
-      const res = await http()
-        .post('/v1/chat/messages')
-        .set(...auth(c.a))
-        .send({ clientMessageId: randomUUID(), type: 'DRAWING', drawingId: entry.drawingId })
-        .expect(404);
-      expect(res.body.error.code).toBe('DRAWING_NOT_FOUND');
-      await settle();
-      expect(JSON.stringify(partner.received('chat:message'))).not.toContain(imageKey);
-      partner.close();
     });
 
     it('acks socket validation and couple errors', async () => {
@@ -288,29 +274,6 @@ describe('Chat (e2e)', () => {
       expect(ctx.push.ofType('CHAT_MESSAGE')).toHaveLength(0);
       pushes = ctx.push.ofType('CHAT_MESSAGE');
       expect(pushes).toHaveLength(0);
-    });
-
-    it('grants chat XP up to 5 times a day', async () => {
-      const c = await createCouple(ctx);
-      const s = await socketClient(ctx, c.b.accessToken);
-      for (let i = 0; i < 6; i++) {
-        await http()
-          .post('/v1/chat/messages')
-          .set(...auth(c.a))
-          .send(text(`메시지 ${i}`))
-          .expect(201);
-      }
-      await settle();
-      const chatXp = (s.received('xp:gained') as { kind: string }[]).filter(
-        (x) => x.kind === 'CHAT',
-      );
-      expect(chatXp).toHaveLength(5);
-      const pet = await http()
-        .get('/v1/pet')
-        .set(...auth(c.a))
-        .expect(200);
-      expect(pet.body.today.chatXpCount).toBe(5);
-      s.close();
     });
   });
 
