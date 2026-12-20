@@ -2,6 +2,19 @@
 
 앱 팀이 바로 붙일 수 있도록 변경된 REST API·소켓 이벤트를 한 줄씩 남긴다. 최신이 위.
 
+## M14 수첩
+
+- 데이트가 끝나면 수첩 빈 페이지가 생긴다(기존에 끝난 데이트도 마이그레이션으로 생성). 진행 중 데이트의 페이지는 `404 JOURNAL_NOT_FOUND`.
+- `GET /v1/journal?month=YYYY-MM` 추가: `{ month, dateCount, totalDistanceM, photoCount, coverThumbUrl, pages[] }`. 페이지 `{ dateId, localDate, title, coverThumbUrl, placeNames, photoCount, noteCount }` 날짜 오름차순.
+- `GET /v1/journal/:dateId` 추가: `{ dateId, localDate, title, version, coverPhotoId, photos[], stays[], notes[], attachments[], updatedAt }`. 사진은 배치 순서(배치에 없는 사진은 촬영 시각순으로 뒤에), 대표 사진을 안 정했으면 첫 사진.
+- `PATCH /v1/journal/:dateId` 추가: `{ version, title?, coverPhotoId?, photoOrder? }`. `version` 이 다르면 `409 JOURNAL_VERSION_CONFLICT`(`details.currentVersion`). 다른 데이트 사진이면 `400 JOURNAL_INVALID_PHOTO`. 제목을 `""`/`null` 로 보내면 지움.
+- `PUT /v1/journal/:dateId/note` `{ text }`(1~500자), `DELETE /v1/journal/:dateId/note` 추가. 상대에게 `JOURNAL_UPDATED` 푸시(딥링크 `alcong://journal/{dateId}`, 같은 사람 한마디는 10분에 한 번).
+- `POST /v1/journal/:dateId/attachments` 추가: `{ kind: DRAWING|STICKER, imageKey?, sticker?, x, y, rotation?, scale?, z? }` → 201. 손그림은 presign purpose `DRAWING`. 페이지당 30개 넘으면 `409 JOURNAL_ATTACHMENT_LIMIT`.
+- `PATCH /v1/journal/:dateId/attachments/:attachmentId`(배치, 보낸 값만), `DELETE …/attachments/:attachmentId`(204, 둘 중 누구나) 추가.
+- `GET /v1/journal/stickers` 추가: `{ items: [{ code, category }] }` (category `MASCOT|LOVE|DECO|PLACE`).
+- 소켓 `journal:updated` `{ dateId, userId, part: page|note|attachments }` (상대에게).
+- `GET /v1/dates` 목록의 `coverThumbUrl` 이 수첩 대표 사진을 따른다.
+
 ## M13 조회
 
 - `GET /v1/dates/:id` 추가: 데이트 응답 + `route`(`[lat, lng]` 배열), `stays`(StayDto[]), `photos`(PhotoDto[], 촬영 시각순), `timeline`(`{ type: STAY|PHOTO, id, at }` 시간순). 요약 전에는 `route`, `stays` 가 빈 배열.

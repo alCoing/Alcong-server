@@ -219,11 +219,26 @@ export class DatesService {
       0,
       Math.floor((endedAt.getTime() - date.startedAt.getTime()) / 1000),
     );
-    const { count } = await this.prisma.dateSession.updateMany({
-      where: { id: date.id, status: DateStatus.ACTIVE },
-      data: { status: DateStatus.ENDED, endedAt, endedById, durationSec },
+    // 종료와 수첩 빈 초안 만들기를 한 트랜잭션으로
+    const closed = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.dateSession.updateMany({
+        where: { id: date.id, status: DateStatus.ACTIVE },
+        data: { status: DateStatus.ENDED, endedAt, endedById, durationSec },
+      });
+      if (count === 0) return false;
+      await tx.journalEntry.create({
+        data: {
+          coupleId: date.coupleId,
+          sessionId: date.id,
+          localDate: date.localDate,
+          photoOrder: [],
+          createdAt: endedAt,
+          updatedAt: endedAt,
+        },
+      });
+      return true;
     });
-    if (count === 0) return null;
+    if (!closed) return null;
     const ended = await this.prisma.dateSession.findUniqueOrThrow({ where: { id: date.id } });
     this.realtime.emitToCouple(date.coupleId, 'date:ended', DateDto.from(ended));
     await this.queue.add(DateJobName.SUMMARY, { dateId: date.id });

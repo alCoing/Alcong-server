@@ -18,6 +18,7 @@ import {
 import { DateDto } from './dto/date.dto';
 import { StayDto } from './dto/stay.dto';
 import { DatePhotosService, photoKeys } from './photos/date-photos.service';
+import { coverOf, orderPhotos } from './photos/photo-order';
 
 const LIST_PLACE_NAMES = 3;
 
@@ -59,11 +60,10 @@ export class DateRecordsService {
           select: { placeName: true },
         },
         photos: {
-          where: { imageStatus: ImageStatus.READY },
-          orderBy: { takenAt: 'asc' },
-          take: 1,
-          select: { thumbKey: true },
+          orderBy: [{ takenAt: 'asc' }, { id: 'asc' }],
+          select: { id: true, thumbKey: true, imageStatus: true },
         },
+        journal: { select: { coverPhotoId: true, photoOrder: true } },
         _count: { select: { photos: true } },
       },
     });
@@ -80,7 +80,7 @@ export class DateRecordsService {
         distanceM: row.distanceM,
         durationSec: row.durationSec,
         photoCount: row._count.photos,
-        coverThumbUrl: await this.urls.get(row.photos[0]?.thumbKey),
+        coverThumbUrl: await this.coverThumbUrl(row.photos, row.journal),
         placeNames: [...new Set(row.stays.map((s) => s.placeName as string))].slice(
           0,
           LIST_PLACE_NAMES,
@@ -88,6 +88,18 @@ export class DateRecordsService {
       })),
     );
     return { items, nextCursor: hasMore ? page[page.length - 1].id : null };
+  }
+
+  /** 수첩 대표 사진(없으면 배치 첫 사진)의 썸네일. 아직 썸네일이 없으면 null */
+  private async coverThumbUrl(
+    photos: Array<{ id: string; thumbKey: string | null; imageStatus: ImageStatus }>,
+    journal: { coverPhotoId: string | null; photoOrder: string[] } | null,
+  ): Promise<string | null> {
+    const cover = coverOf(
+      orderPhotos(photos, journal?.photoOrder ?? []),
+      journal?.coverPhotoId ?? null,
+    );
+    return cover?.imageStatus === ImageStatus.READY ? this.urls.get(cover.thumbKey) : null;
   }
 
   /** 지도 화면 한 번에: 요약, 경로, 머문 곳, 사진, 타임라인 */
@@ -116,15 +128,23 @@ export class DateRecordsService {
   /** 둘 중 누구나 삭제. 경로·머문 곳·사진과 파일까지 지우고 상대에게 date:deleted */
   async remove(couple: CoupleContext, id: string): Promise<void> {
     await this.dates.findInCouple(couple, id);
-    const photos = await this.prisma.datePhoto.findMany({
-      where: { sessionId: id },
-      select: { originalKey: true, thumbKey: true, displayKey: true },
-    });
+    const [photos, drawings] = await Promise.all([
+      this.prisma.datePhoto.findMany({
+        where: { sessionId: id },
+        select: { originalKey: true, thumbKey: true, displayKey: true },
+      }),
+      this.prisma.journalAttachment.findMany({
+        where: { entry: { sessionId: id }, imageKey: { not: null } },
+        select: { imageKey: true },
+      }),
+    ]);
+    const drawingKeys = drawings.map((d) => d.imageKey as string);
+    const uploadKeys = [...photos.map((p) => p.originalKey), ...drawingKeys];
     await this.prisma.$transaction([
       this.prisma.dateSession.delete({ where: { id } }),
-      this.prisma.upload.deleteMany({ where: { key: { in: photos.map((p) => p.originalKey) } } }),
+      this.prisma.upload.deleteMany({ where: { key: { in: uploadKeys } } }),
     ]);
-    const keys = photos.flatMap(photoKeys);
+    const keys = [...photos.flatMap(photoKeys), ...drawingKeys];
     if (keys.length > 0) await this.storage.delete(keys);
     this.realtime.emitToCouple(couple.coupleId, 'date:deleted', { dateId: id }, couple.userId);
   }
