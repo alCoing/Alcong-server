@@ -1,19 +1,22 @@
 # 알콩 백엔드 명세서 (Backend Spec)
 
 > 이 문서는 알콩 앱의 **백엔드(NestJS + TypeScript)** 를 만들기 위한 단일 기준 문서입니다.
-> 모바일 앱(React Native)은 다른 팀원이 이미 만들고 있으므로 이 저장소는 **서버만** 다룹니다.
-> 기획 출처: 노션 기능 명세서(Team: open › 알콩 › 기능 명세서), Figma 디자인 파일 `알콩`.
-> 마지막 정리: 2026-12-09
+> 모바일 앱(React Native)과 웹은 다른 팀원이 만들고, 이 저장소는 **서버만** 다룹니다.
+> 기획 출처: 노션 기능 명세서, Figma 디자인 파일 `알콩`, 기획 개편 트래킹 이슈 #41.
+> 마지막 정리: 2026-12-20 (그림일기 → 데이트 기록 앱으로 개편)
 
 ---
 
 ## 1. 제품 한 줄 요약
 
-**알콩**은 커플이 손그림을 주고받아 서로의 홈 화면·잠금화면 위젯에 띄우고, 매일 같은 주제를 그려 동시 공개하며, 채팅하고, 함께 펫을 키우는 "둘이서 쓰는 그림일기" 앱이다.
+**알콩**은 커플이 데이트를 시작할 때 버튼을 누르면 러닝 앱처럼 이동 경로와 머문 곳을 기록하고, 데이트 중 찍은 사진(기본 카메라 포함)을 시간·위치와 함께 모아 지도에 보여 주며, 한 달 단위의 낭만적인 수첩 **'우리들의 만남'** 에 남겨 주는 커플 데이트 기록 앱이다. 채팅과 기념일 같은 커플 기본 기능은 그대로 둔다.
 
 - 사용자 단위: **커플(2명)**. 거의 모든 데이터는 `coupleId` 에 묶인다.
-- 기본 시간대: `Asia/Seoul`. 날짜 경계(오늘의 주제, 하루 제한, 연속 기록)는 **커플 시간대 기준 자정**.
-- 화면(앱 하단 탭): 홈 / 오늘의 주제 / 그림 / 채팅 / 펫. 그 외 온보딩, 알림, 위젯 미리보기, 설정.
+- 기본 시간대: `Asia/Seoul`. 날짜 경계(오늘, 월, 데이트 날짜)는 **커플 시간대 기준**.
+- 화면(앱): 홈 / 데이트(시작·진행·지도) / 수첩 / 채팅 / 설정. 앱을 안내하는 **마스코트 캐릭터**가 곳곳에 나온다(클라이언트 전용).
+
+### 개편으로 빠진 기능
+그림 보내기, 잠금화면 손글씨, 오늘의 주제(동시 공개), 같이 그리기, 펫·경험치·방 꾸미기, 연속 기록(streak). 관련 테이블·API·소켓 이벤트·예약 작업은 모두 제거한다.
 
 ## 2. 용어
 
@@ -23,13 +26,14 @@
 | 상대(Partner) | 커플 안의 다른 한 명 |
 | 애칭(Nickname for partner) | 내가 상대를 부르는 이름. 내 화면·알림·위젯에서 상대 이름 대신 표시. 비우면 상대 프로필 이름 |
 | 사귄 날짜(startedAt) | D+N 계산 기준일. 사귄 날 = 1일 |
-| 오늘의 주제(Daily Topic) | 매일 커플에게 같은 주제 1개. 둘 다 제출해야 서로 공개 |
-| 동시 공개(Reveal) | 둘 다 제출하기 전에는 상대 그림을 절대 내려주지 않음 |
-| 연속 기록(Streak) | 둘 다 주제를 완료한 연속 일수 (홈에 🔥 N일) |
-| 펫(Pet) | 커플당 1마리. 알 → 아기 → 어른(성체) |
-| 펫 종(Species) | `ALKONG`(알콩이·초록 완두콩), `DALKONG`(달콩이·밤하늘 콩, Figma에는 '밤콩'으로 표기 — 이름 미확정), `KONGKONG`(콩콩이·노란 메주콩) |
-| 그림(Drawing) | 손그림. 스트로크 JSON + 렌더링 PNG |
-| 잠금화면 손글씨 | 상대 잠금화면 위젯/배경화면에 띄우는 짧은 손글씨 그림 ("답장좀" 같은) |
+| 데이트(Date session) | '데이트 시작'부터 '종료'까지 하나의 기록 단위. 경로·머문 곳·사진·수첩 페이지가 여기에 묶인다 |
+| 위치 포인트(Location point) | 앱이 백그라운드에서 기록한 좌표 1개 |
+| 트랙(Track) | 한 사용자가 한 데이트에서 올린 위치 포인트 묶음 |
+| 경로(Route) | 지도에 그리는 단순화한 폴리라인 |
+| 머문 곳(Stay) | 일정 반경 안에 일정 시간 이상 머문 구간. 장소 이름·체류 시간을 가진다 |
+| 데이트 사진(Date photo) | 데이트 시간 안에 찍힌 사진. 촬영 시각·위치를 가진다 |
+| 수첩 '우리들의 만남'(Journal) | 월 단위로 묶어 보는 데이트 기록 수첩. 데이트 1개 = 페이지 1장 |
+| 마스코트(Mascot) | 앱을 상징하고 안내하는 캐릭터. 서버 데이터 없음 |
 
 ## 3. 기술 스택 (확정)
 
@@ -39,644 +43,444 @@
 | 프레임워크 | NestJS 11, TypeScript `strict: true` | 모듈 단위 구조 |
 | DB | PostgreSQL 16 | |
 | ORM | Prisma | 마이그레이션은 `prisma migrate` |
-| 캐시/큐/실시간 확장 | Redis 7 | Socket.IO Redis adapter, BullMQ, 레이트 리밋, presence |
-| 실시간 | `@nestjs/websockets` + Socket.IO | 채팅, 같이 그리기, presence, 상태 동기화 |
-| 작업 큐/스케줄 | BullMQ (+ `@nestjs/schedule` 는 단순 cron 만) | 커플별 시간대 작업은 BullMQ delayed job |
-| 파일 저장 | S3 호환 스토리지 (AWS S3 또는 Cloudflare R2) | Presigned URL 업로드/다운로드 |
-| 푸시 | FCM(`firebase-admin`) 기본. iOS 위젯 갱신은 APNs 직접 발송 어댑터 추가 가능하도록 추상화 | |
+| 캐시/큐/실시간 확장 | Redis 7 | Socket.IO Redis adapter, BullMQ, 레이트 리밋, presence, 역지오코딩 캐시 |
+| 실시간 | `@nestjs/websockets` + Socket.IO | 채팅, presence, 데이트 상태 동기화 |
+| 작업 큐/스케줄 | BullMQ | 데이트 요약, 사진 썸네일, 정리 작업 |
+| 파일 저장 | S3 호환 스토리지 | Presigned URL 업로드/다운로드 |
+| 이미지 처리 | `sharp` | 썸네일·표시용 이미지 생성, EXIF 제거 |
+| 역지오코딩 | 카카오 로컬 API | 어댑터로 감싸고 테스트는 Fake |
+| 푸시 | FCM(`firebase-admin`) | iOS 도 FCM 토큰 사용 |
 | 인증 | 소셜 로그인(카카오, 애플, 구글) 서버 검증 → 자체 JWT 발급 | Access 15분, Refresh 30일(회전) |
 | 검증 | `class-validator` + `class-transformer`, 전역 `ValidationPipe` (whitelist, forbidNonWhitelisted) | |
 | API 문서 | `@nestjs/swagger` (OpenAPI) | `/docs` |
 | 설정 | `@nestjs/config` + zod 로 env 검증 | |
 | 로깅 | `nestjs-pino` | 요청 ID 포함 |
 | 테스트 | Jest(단위), Supertest + Testcontainers(Postgres, Redis) e2e | |
-| 로컬 실행 | Docker Compose (postgres, redis, minio) | |
 
 ## 4. 도메인 규칙 (꼭 지켜야 하는 것)
 
 ### 4.1 사용자 / 인증
 - 로그인 수단: **카카오, 애플, 구글**. 클라이언트가 받은 토큰을 서버가 검증한다.
-  - 카카오: access token 으로 `https://kapi.kakao.com/v2/user/me` 조회.
+  - 카카오: access token 의 `app_id` 가 `KAKAO_APP_ID` 와 같은지 확인 후 `/v2/user/me` 조회.
   - 애플: identity token(JWT)을 애플 JWKS 로 검증, `aud`=앱 번들 ID.
   - 구글: ID token 검증(`google-auth-library`).
 - `(provider, providerUserId)` 유니크. 최초 로그인 시 User 생성.
-- 응답: `accessToken`, `refreshToken`, `user`, `onboardingState`.
-- Refresh token 은 **해시로 저장**, 사용 시 회전(rotation). 재사용 감지 시 해당 사용자 모든 refresh 폐기.
+- Refresh token 은 **해시로 저장**, 사용 시 회전. 재사용 감지 시 해당 사용자 모든 refresh 폐기.
 - 로그아웃: 해당 기기의 refresh token 폐기 + 해당 기기 푸시 토큰 비활성.
-- **회원 탈퇴**: 계정과 개인 데이터 즉시 삭제(되돌릴 수 없음). 커플 연결 자동 해제, 상대에게 알림. 앱스토어 필수 요건.
-- 앱 잠금(4자리 비밀번호)은 **클라이언트 전용**. 서버에 PIN 저장하지 않는다.
+- **회원 탈퇴**: 계정과 개인 데이터 즉시 삭제. 커플 연결 자동 해제, 상대에게 알림.
+- 앱 잠금(4자리 비밀번호)은 **클라이언트 전용**.
 
 ### 4.2 온보딩 상태
-`onboardingState` 는 서버가 계산해서 내려준다.
 1. `NEED_COUPLE` — 커플 미연결
 2. `NEED_COUPLE_INFO` — 연결됐지만 사귄 날짜 미입력
-3. `NEED_PET` — 알 미부화 또는 펫 이름 미정
-4. `DONE`
+3. `DONE`
+
+(개편 전의 `NEED_PET` 은 없어졌다.)
 
 ### 4.3 커플 연결 (초대 코드)
-- 한 명이 코드를 만들고 다른 한 명이 입력하면 연결.
-- 코드: **6자리, 대문자+숫자**, 헷갈리는 문자(`0 O 1 I`) 제외. 예: `JWG6ST`.
-- 유효기간 **24시간**. 사용자당 활성 코드 1개(새로 만들면 이전 코드 무효).
-- 코드 입력 실패: 사용자 기준 **5회 연속 실패 시 1분 잠금**. 응답에 남은 시도 수 포함(Figma: "만료된 코드예요... (1/5)").
-- 실패 사유 구분: `CODE_NOT_FOUND`, `CODE_EXPIRED`, `CODE_OWN`(내가 만든 코드), `ALREADY_COUPLED`(상대 또는 내가 이미 연결됨).
-- 연결 성공 시 **코드를 만든 사람에게 실시간 이벤트**(`couple:connected`)로 알려 대기 화면에서 바로 다음 단계로 넘긴다.
+- 코드: **6자리, 대문자+숫자**, 헷갈리는 문자(`0 O 1 I`) 제외. 유효기간 **24시간**. 사용자당 활성 코드 1개.
+- 코드 입력 실패: **5회 연속 실패 시 1분 잠금**, 응답에 남은 시도 수.
+- 실패 사유: `CODE_NOT_FOUND`, `CODE_EXPIRED`, `CODE_OWN`, `ALREADY_COUPLED`.
+- 연결 성공 시 코드를 만든 사람에게 `couple:connected` 이벤트.
 - 연결은 트랜잭션으로 처리(동시 입력 경쟁 조건 방지).
-- 초대 링크(딥링크)는 코드 값을 담은 URL 이면 충분. 서버는 별도 처리 불필요(선택).
 
 ### 4.4 커플 정보
-- 사귄 날짜(`startedAt`, date): 한 명이 입력하면 둘 다에게 반영. 미래 날짜 불가. 동시 수정은 마지막 값 우선.
+- 사귄 날짜(`startedAt`): 한 명이 입력하면 둘 다에게 반영. 미래 날짜 불가.
 - **D+N** = (커플 시간대 오늘 − startedAt) + 1.
-- 기념일: 100일 단위(100, 200, …) + 매년(1주년, 2주년…). "다음 기념일" 과 D-day 를 계산해 홈에 제공.
-- 애칭: **사용자별로 따로 저장**(내가 상대를 부르는 이름), 최대 10자. 비우면 상대 `name`.
-- 홈 "우리 사진": 커플 공용 사진 1장(업로드).
+- 기념일: 100일 단위 + 매년. "다음 기념일" 과 D-day 를 홈·위젯에 제공.
+- 애칭: 사용자별로 따로 저장, 최대 10자.
+- 홈 "우리 사진": 커플 공용 사진 1장.
 - 커플 시간대 `timezone`: 기본 `Asia/Seoul`.
 
-### 4.5 펫
-- 커플당 펫 1마리. 커플 연결 직후 **알** 상태로 생성.
-- 부화(`POST /pet/hatch`): 둘 중 누구든 가능. 이때 **종이 정해진다**(디자인 문구: "어떤 콩이 나올지는 깨어나 봐야 알아요").
-- 종 배정 방식은 **전략 패턴**으로 구현하고 설정으로 바꿀 수 있게 한다. 기본값은 아래 중 `MET_DATE`.
-  - `MET_DATE`(기본): 사귄 날짜의 일(day) % 3 → 0 알콩이, 1 달콩이, 2 콩콩이.
-  - `BIRTH_MONTH_SUM`: 두 사람 생월 합 % 3 (생년월일 수집이 필요해서 현재 비활성).
-  - `QUIZ`: 커플 성향 질문 3개 응답의 다수결, 동점이면 `MET_DATE`. (현재 디자인에 화면 없음, 비활성)
-  - `RANDOM`
-- 펫 이름: 최대 8자. 한 명이 정하면 둘 다 반영. 이름이 정해지면 온보딩 완료.
-- 성장 단계: `EGG` → `BABY`(Lv.1~4) → `ADULT`(Lv.5 이상). Figma: "Lv.5가 되면 어른으로 자라요".
-- 레벨: 레벨당 필요 경험치 **100**(설정값). 경험치는 레벨업 시 초과분 이월.
-- 상태값 (0~100 정수, 퍼센트로 표시)
-  - 배고픔 `hunger`: 시간이 지나면 증가(기본 +4/시간). 밥 주기 1회 −25.
-  - 애정도 `affection`: 쓰다듬기 1회 +5. 시간이 지나면 천천히 감소(기본 −1/시간).
-  - 값은 **조회 시점에 마지막 갱신 시각 기준으로 계산**(lazy). 별도 주기 배치로 깎지 않는다.
-- 하루 행동 제한(커플 공용, 커플 시간대 자정 리셋): **밥 주기 3회, 쓰다듬기 5회**. (홈/펫 화면: `0/3`, `0/5`)
-- 배고픔 70% 이상이 되면 "펫이 배고파요" 푸시(설정 켠 사용자, 하루 최대 1회).
-- 펫 방 꾸미기: 아이템 카탈로그(예: 동그란 러그, 버섯 조명, 작은 소파). 커플이 보유/배치 상태 관리. 아이템 해금 조건은 레벨(설정값).
-- **펫 방 액자**: 둘 다 완료한 오늘의 주제 그림이 최근 것부터 액자에 걸림. 레벨이 오르면 액자 수 증가(설정값). 서버는 "최근 완료 주제 N개" 를 내려주면 된다.
+### 4.5 데이트 세션
+- 커플당 **진행 중(ACTIVE) 데이트는 최대 1개**. DB 부분 유니크 인덱스로 보장한다.
+- `POST /dates` 로 시작. 이미 진행 중인 데이트가 있으면 새로 만들지 않고 **그 데이트를 반환**한다(상대가 먼저 시작했으면 합류). 둘이 거의 동시에 시작해도 1개만 생긴다.
+- 둘 중 누구나 종료할 수 있다. 종료하면 상대에게 `date:ended` 이벤트.
+- 시작 시 상대에게 `date:started` 이벤트 + `DATE_STARTED` 푸시.
+- 데이트 날짜(`localDate`)는 **시작 시각의 커플 시간대 날짜**.
+- 최대 진행 시간(기본 **12시간**, 설정값)을 넘긴 데이트는 정리 작업이 자동 종료한다. 종료 시각은 마지막 위치 포인트 시각(없으면 시작 + 최대 시간).
+- 종료 직후 **요약 작업**(§4.7)을 큐에 넣는다. 요약 상태: `PENDING` → `READY` | `FAILED`.
+- 종료할 때 같은 트랜잭션에서 수첩 페이지(§4.11)를 빈 초안으로 만든다.
+- 삭제: 둘 중 누구나 가능. 경로·머문 곳·사진·수첩 페이지와 파일까지 함께 삭제. 상대에게 `date:deleted`.
 
-### 4.6 경험치 (Figma "경험치 얻는 법" 기준)
-커플 공용 경험치. **하루 획득 상한 150**(커플 시간대 기준).
+### 4.6 이동 경로 (위치 포인트)
+- 앱이 백그라운드에서 모은 포인트를 **배치로** 올린다(`POST /dates/:id/locations`, 한 번에 최대 **500개**).
+- 포인트: `clientPointId`(UUID), `lat`, `lng`, `accuracy`(m), `speed?`(m/s), `recordedAt`.
+- **멱등**: `clientPointId` DB 유니크. 같은 배치를 다시 올려도 한 번만 저장된다. 응답은 `{ accepted, duplicated, rejected }`.
+- 거르는 포인트(`rejected`): 정확도가 기준(기본 **100m**)보다 나쁨, 좌표 범위 밖, 데이트 시작 전 또는 종료 후(종료 후 여유 **10분**까지는 받음).
+- 진행 중이거나 종료 후 여유 시간 안의 데이트에만 업로드할 수 있다. 그 밖에는 `DATE_NOT_ACTIVE`.
+- 포인트는 **사용자별 트랙**으로 저장한다(둘이 각자 기록 가능).
+- 좌표는 로그에 남기지 않는다. 레이트 리밋 적용.
 
-| 행동 | 경험치 | 제한 |
-|---|---|---|
-| 오늘의 주제 둘 다 완료 | +30 | 하루 1회 |
-| 연속 완료 보너스 | 연속 일수 × +5 (하루당) | 상한 내에서 |
-| 그림 보내기(자유 그림/같이 그리기 보내기) | +10 | 상한 내에서 |
-| 채팅 | +2 | 하루 5번까지 |
-| 밥 주기 / 쓰다듬기 | +2 / +1 (**값 미확정, 설정값**) | 행동 제한과 동일 |
-| 둘 다 같은 날 활동 | +10 (**값 미확정, 설정값**) | 하루 1회 |
+### 4.7 경로 요약과 머문 곳
+- 종료 후 BullMQ 작업이 계산한다. 작업은 멱등(다시 실행하면 같은 결과로 덮어씀).
+- **대표 트랙**: 두 사람 트랙 중 포인트가 더 많은 트랙. 지도·거리·머문 곳은 대표 트랙 기준.
+- 총 거리: 대표 트랙의 연속 포인트 사이 거리 합(haversine). 한 구간 속도가 비정상(기본 **50m/s** 초과)이면 GPS 튐으로 보고 제외.
+- 총 시간 = 종료 − 시작. 이동 시간 = 총 시간 − 머문 곳 체류 시간 합.
+- 경로: Douglas-Peucker 단순화(허용 오차 기본 **10m**)한 `[lat, lng]` 배열.
+- **머문 곳**: 시간순 포인트를 훑으며 첫 포인트 기준 반경(기본 **100m**) 안에 계속 있는 구간을 찾고, 그 구간이 최소 체류 시간(기본 **10분**) 이상이면 머문 곳 1개. 중심 좌표는 구간 포인트 평균. 도착·출발 시각, 체류 시간을 가진다. 반경 밖으로 튄 포인트가 **1개뿐**이면 구간을 끊지 않는다.
+- 요약 완료 시 둘에게 `date:summary_ready` 이벤트 + `DATE_SUMMARY_READY` 푸시.
+- 요약 전 조회 응답은 `summaryStatus: PENDING` 이고 경로·머문 곳은 빈 배열.
 
-- 모든 수치는 `config/xp.ts` 같은 한 곳에서 관리.
-- 경험치 지급은 **멱등**하게: `XpEvent(coupleId, kind, refId, localDate)` 유니크 제약으로 중복 지급 방지.
-- 연속 기록이 끊겨도 펫은 퇴화하지 않는다. 연속 일수만 0으로.
+### 4.8 장소 이름 (역지오코딩)
+- 머문 곳마다 카카오 로컬 API 로 **근처 장소 이름**(카테고리 검색: 카페·음식점·관광명소·문화시설 등, 반경 기본 50m, 가장 가까운 곳)과 **주소**를 붙인다.
+- `GeocodingProvider` 인터페이스 + 카카오 어댑터 + Fake. `KAKAO_REST_API_KEY` 가 없으면 이름 없이 진행한다.
+- 결과는 좌표(소수 4자리) 단위로 Redis 에 캐시(기본 30일).
+- 역지오코딩이 실패해도 요약은 `READY` 로 끝나고 이름만 비운다.
+- 사용자가 머문 곳 이름을 직접 바꿀 수 있다(`PATCH /dates/:id/stays/:stayId`). 직접 바꾼 이름은 요약을 다시 돌려도 유지한다.
 
-### 4.7 오늘의 주제
-- 매일 **커플 시간대 자정**에 커플마다 주제 1개 배정. 같은 커플에게 과거 주제 재출제 금지(주제 풀 소진 시 가장 오래된 것부터 재사용).
-- **마감 = 같은 날 자정**(Figma: "3시간 43분 남음"). 응답에 `deadlineAt` 포함.
-- 각자 따로 그리고 제출. **제출 후 수정 불가**.
-- **동시 공개 규칙(보안상 중요)**: 둘 다 제출하기 전에는 상대 그림의 URL·스트로크를 **어떤 API·소켓 이벤트에서도 내려주지 않는다**. 상대가 제출했는지 여부(`partnerSubmitted: true`)와 제출 시각만 알려준다.
-- 상태 값: `NOT_STARTED` / `MINE_ONLY`(나만 제출) / `PARTNER_ONLY`(상대만 제출) / `BOTH`(공개) / `EXPIRED_ONE`(마감, 한 명만) / `EXPIRED_NONE`.
-- 마감 후 한 명만 제출한 경우: 제출된 그림은 기록에 남고 **둘 다 볼 수 있다**(기본값, 변경 가능).
-- 상대가 캔버스에 들어오면 "○○가 그리는 중…" 표시(소켓 presence) + 푸시(10분에 한 번).
-- 둘 다 제출 → `topic:revealed` 이벤트 + 푸시 "서로의 그림이 공개됐어요" + 경험치 +30 + 연속 기록 갱신.
-- 주제 유형: 일반(각자 그리기). 선택 기능으로 `HALF_SPLIT`(반쪽씩 같이 그리기) 유형을 추가할 수 있게 enum 만 열어둔다.
-- 주제 기록: 월별 달력 조회. 날짜별 상태 `BOTH`(둘 다 완료) / `ONE`(한 명만) / `NONE`. 날짜 상세에 주제 + 두 그림. ("한 장으로 합쳐 저장" 은 클라이언트에서 처리)
-- 오늘의 주제 알림: 사용자별 알림 시간(기본 오전 09:00, 사용자 시간대 기준).
-- 마감 2시간 전까지 미제출이면 1회 알림.
+### 4.9 데이트 사진
+- 앱이 기기 사진 보관함에서 **데이트 시간대에 찍힌 사진**을 찾아(앱 밖 기본 카메라로 찍은 것도 포함) 사용자가 고른 것만 올린다.
+- 업로드: `POST /uploads/presign`(purpose `DATE_PHOTO`, JPEG/PNG/WebP) → PUT → `POST /dates/:id/photos` 로 등록.
+- 등록 필드: `clientAssetId`(기기 사진 ID), `key`, `takenAt`, `lat?`, `lng?`(EXIF), `width?`, `height?`.
+- **중복 방지**: `(uploaderId, clientAssetId)` 유니크. 같은 사진을 다시 등록하면 기존 사진을 반환.
+- 촬영 시각이 데이트 시간(시작 − 30분 ~ 종료 + 30분, 설정값) 밖이면 `PHOTO_OUT_OF_DATE_RANGE`.
+- **위치 정하기**: EXIF 위치가 있으면 그대로(`locationSource: EXIF`). 없으면 촬영 시각에 가장 가까운 내 트랙(없으면 상대 트랙) 포인트 위치로 추정(`ROUTE`). 가장 가까운 포인트와 시간 차가 기본 **10분**을 넘으면 위치 없음(`NONE`).
+- 진행 중 데이트에도 사진을 올릴 수 있다. 올리면 상대에게 `date:photos_added`.
+- 사진 삭제는 올린 사람만. 파일도 삭제.
+- 썸네일: 등록 후 BullMQ 작업이 **썸네일(긴 변 512px)** 과 **표시용 이미지(긴 변 1600px)** 를 JPEG 로 만든다. 이때 **EXIF(위치 포함)를 모두 제거**하고 회전은 EXIF 방향대로 적용한다. 실패하면 재시도, 끝까지 실패하면 `thumbStatus: FAILED`.
+- 응답에는 썸네일·표시용 presigned URL 만 준다. **원본 URL 은 내려주지 않는다**(원본에는 위치 EXIF 가 남아 있다). 썸네일이 아직 없으면 URL 은 null.
 
-### 4.8 그림
-그림 종류 `DrawingKind`:
-- `FREE`: 그림 탭에서 보낸 그림 / 같이 그리기 결과. **상대의 홈 "○○의 그림"과 홈 화면 위젯에 최신 그림으로 표시**.
-- `TOPIC`: 오늘의 주제 제출 그림.
-- `LOCKSCREEN`: 잠금화면 손글씨 메시지(§4.10).
-- `CHAT`: 채팅에 보낸 그림(기존 그림 재사용 시 새로 만들지 않고 참조).
+### 4.10 데이트 기록 조회
+- 상세(`GET /dates/:id`): 요약(거리·시간·이동 시간), 경로, 머문 곳(이름·주소·체류 시간), 사진(좌표·썸네일·표시용 URL), 시간순 타임라인(머문 곳과 사진을 시간 순서로 섞은 목록).
+- 목록(`GET /dates?month=YYYY-MM`): 커서 페이지네이션, 최신순. 항목: 날짜, 상태, 대표 사진 썸네일, 장소 이름 최대 3개, 거리, 시간, 사진 수. `month` 는 커플 시간대 기준 `localDate` 의 월.
+- 진행 중 데이트(`GET /dates/active`): 없으면 `null`.
 
-저장 방식:
-- 클라이언트가 PNG 를 렌더링해 **presigned URL 로 직접 업로드**, 서버엔 메타데이터 + 스트로크 JSON 저장.
-- 잠금화면용은 클라이언트가 **흰색 단색 PNG(`monoKey`)** 를 추가로 업로드(iOS 잠금화면은 흑백만 표시).
-- 이미지 조회는 짧은 만료의 presigned GET URL 로 내려준다.
-- 그림 보내기 → 상대에게 `drawing:received` 이벤트 + 푸시(위젯 갱신 트리거) + 경험치 +10.
-- 그림 기록: 커서 페이지네이션, 필터 `from=partner|me`.
+### 4.11 수첩 '우리들의 만남'
+- 데이트 1개당 수첩 페이지 1장(`JournalEntry`). 데이트가 끝나면 빈 초안이 생긴다.
+- 페이지 내용: 제목(최대 40자), 대표 사진, 사진 배치(사진 ID 순서 목록), **두 사람이 각자 남기는 한마디**(최대 500자), 손그림·스티커 꾸미기.
+- 제목·대표 사진·사진 배치 수정은 **낙관적 잠금**: 요청의 `version` 이 현재와 다르면 `JOURNAL_VERSION_CONFLICT`(409). 성공하면 `version` +1.
+- 한마디는 사용자별로 따로 저장해서 충돌이 없다. 한마디를 쓰면 상대에게 `journal:updated` + `JOURNAL_UPDATED` 푸시.
+- 월간 수첩(`GET /journal?month=YYYY-MM`): 그 달의 데이트 수, 총 거리, 사진 수, 표지 사진(그 달 첫 페이지 대표 사진) + 페이지 목록(날짜 오름차순).
+- 꾸미기(`JournalAttachment`): `DRAWING`(손그림 이미지, 업로드 purpose `DRAWING`) 또는 `STICKER`(스티커 코드). 배치: `x`, `y`(0~1 상대 좌표), `rotation`(도), `scale`(0.2~5), `z`. 페이지당 최대 30개.
+- 스티커 코드 목록은 `src/config/journal.ts` 한 곳에서 관리하고 `GET /journal/stickers` 로 내려준다. 이미지 자원은 앱에 내장.
 
-### 4.9 같이 그리기 (실시간 공동 캔버스)
-- 커플당 진행 중 세션 최대 1개. 소켓 방 `couple:{coupleId}:canvas`.
-- 클라이언트는 좌표를 **30~50ms 단위로 묶어** `canvas:points` 로 보내고, 서버는 **상대에게 그대로 중계**(저장하지 않음).
-- 선 하나를 다 그리면 `canvas:stroke_end` 로 완성된 스트로크를 보내고 서버가 **저장**(늦게 들어온 사람도 복원 가능).
-- 입장 시 `canvas:snapshot` 으로 지금까지 스트로크 전체 전달.
-- 실행 취소는 **내 스트로크만**(`canvas:undo`), 전체 지우기(`canvas:clear`)는 둘 다에게 반영.
-- 상대 펜 위치 표시: `canvas:cursor`(저장 안 함, 레이트 리밋).
-- "보내기" 하면 결과 PNG 를 `FREE` 그림으로 저장 → 상대 홈/위젯 표시, 경험치 +10.
-- presence: 상대가 캔버스에 있는지(`접속 중`).
+### 4.12 마스코트
+- 펫 대신 앱을 안내하는 마스코트 캐릭터. 문구·애니메이션은 **클라이언트 전용**이라 서버 데이터·API 는 없다.
 
-### 4.10 위젯 / 잠금화면
-앱 위젯과 잠금화면 기능이 서버에서 필요한 것은 **스냅샷 조회 API 하나와 푸시 트리거**다.
-
+### 4.13 위젯
 `GET /widgets/snapshot` 이 한 번에 내려줄 것:
-- D+N, 다음 기념일
-- 상대가 보낸 최신 `FREE` 그림(컬러 URL) 또는 없음(빈 상태)
-- 상대가 보낸 최신 `LOCKSCREEN` 그림(흰색 단색 URL + 컬러 URL)
-- 오늘의 주제 상태(주제명, 내/상대 제출 여부, 공개 시 상대 그림 URL)
-- 펫 이름·종·단계·배고픔(잠금화면 위젯: "콩떡 배고픔 35%", "♥ D+97 · 콩떡 잘 지내요")
-- 상대 표시 이름(애칭 반영)
+- D+N, 다음 기념일, 상대 표시 이름(애칭 반영)
+- 진행 중 데이트(`id`, `startedAt`) 또는 null
+- 최근 끝난 데이트: `id`, `localDate`, 대표 사진 썸네일 URL, 장소 이름 최대 3개 — 없으면 null
 
-잠금화면 손글씨:
-- **iOS**: 앱이 배경화면을 바꿀 수 없으므로 시계 아래 잠금화면 위젯 칸에 흰색 단색으로 표시. 갱신은 푸시 기반(실시간 아님).
-- **Android**: 앱이 잠금화면 배경화면 자체를 교체(클라이언트 네이티브). 서버는 컬러 PNG 제공.
-- **잠금화면 미리보기 캔버스**: 보내는 사람이 상대 잠금화면 모양 위에 그리도록, 서버는 상대 기기의 `platform`, 화면 크기/비율을 제공(`GET /couple/partner-device`).
-- 그림 도착 시 상대 기기에 푸시 → 클라이언트가 위젯 타임라인 갱신. iOS 위젯 전용 APNs 푸시가 필요해지면 `PushProvider` 에 APNs 어댑터를 추가한다.
+잠금화면 손글씨는 그림 기능과 함께 없어졌다.
 
-### 4.11 채팅
-- 1:1(커플) 채팅방 1개. 메시지 타입: `TEXT`, `PHOTO`, `DRAWING`(그림 참조), `STICKER`.
-- 스티커 8종(알콩 스티커): `LOVE_YOU`(사랑해), `MISS_YOU`(보고싶어), `HUG`(꼬옥), `ATE_YET`(밥 먹었어?), `GOOD_NIGHT`(잘 자), `SORRY`(미안해), `HOORAY`(만세!), `POKE`(콕!). 이미지 자원은 앱에 내장, 서버는 코드만 저장.
-- 실시간 전송: 소켓 `chat:send` → 저장 → `chat:message` 로 둘 다에게. REST 로도 전송 가능(오프라인 재전송용), **클라이언트 생성 `clientMessageId` 로 멱등 처리**.
-- 읽음 표시: `chat:read`(마지막으로 읽은 메시지 ID). 안 읽은 메시지에 1 표시.
-- 상대가 앱 밖이면 푸시(채팅 알림 설정 켠 경우). 연속 메시지는 클라이언트/OS 쪽에서 묶음.
-- 메시지 반응(하트 등)은 선택 기능 — 스키마만 열어둔다.
-- 기록: 커서 기반 무한 스크롤(최신→과거).
-- presence: "접속 중".
+### 4.14 채팅 (개편 전과 같음)
+- 1:1(커플) 채팅방 1개. 메시지 타입: `TEXT`, `PHOTO`, `DRAWING`, `STICKER`.
+  - `DRAWING` 은 손그림 이미지를 `photoKey`(업로드 purpose `DRAWING`)로 보낸다. (개편 전의 `drawingId` 참조는 그림 기능과 함께 없어졌다.)
+- 스티커 8종: `LOVE_YOU`, `MISS_YOU`, `HUG`, `ATE_YET`, `GOOD_NIGHT`, `SORRY`, `HOORAY`, `POKE`.
+- 소켓 `chat:send` 또는 REST 로 전송, **`clientMessageId` 로 멱등**. 읽음 표시 `chat:read`.
+- 상대가 앱 밖이면 푸시(채팅 알림 설정 켠 경우).
+- 기록: 커서 기반 무한 스크롤. presence: "접속 중".
 
-### 4.12 오늘 기분
-- 사용자별 하루 1개(수정 가능). 값: `GOOD`(좋아), `FLUTTER`(설레), `CALM`(평온), `TIRED`(피곤), `SAD`(슬퍼), `ANGRY`(화나).
-- 설정 즉시 상대에게 `mood:updated` 이벤트("자기에게도 바로 보여요").
-- 홈에 "나 · 아직 / 상대 기분" 표시.
+### 4.15 오늘 기분 (개편 전과 같음)
+- 사용자별 하루 1개(수정 가능). `GOOD`, `FLUTTER`, `CALM`, `TIRED`, `SAD`, `ANGRY`. 설정 즉시 상대에게 `mood:updated`.
 
-### 4.13 알림
-- 두 가지: **푸시**(FCM/APNs) + **앱 내 알림 목록**(Figma "알림" 화면).
-- 알림 종류(`NotificationType`)와 사용자 설정 토글(Figma 설정 화면 기준):
+### 4.16 알림
+- **푸시**(FCM) + **앱 내 알림 목록**.
 
-| 설정 토글 | 알림 종류 | 문구 예 |
-|---|---|---|
-| 그림 도착 | `DRAWING_RECEIVED`, `LOCKSCREEN_RECEIVED` | 자기가 그림을 보냈어요 / 눌러서 그림 보기 |
-| 채팅 | `CHAT_MESSAGE` | 자기: 오늘 뭐해? |
-| 오늘의 주제 | `TOPIC_ARRIVED`, `TOPIC_PARTNER_SUBMITTED`, `TOPIC_DEADLINE_SOON`, `TOPIC_REVEALED` | 오늘의 주제가 도착했어요 / 자기가 오늘의 주제를 그렸어요 |
-| 그리는 중 | `PARTNER_DRAWING` | 자기가 그림을 그리는 중이에요 (10분에 한 번) |
-| 펫 | `PET_HUNGRY` | 콩떡이 배고파요 |
-| 기념일 | `ANNIVERSARY` | 오늘은 100일이에요 |
-| 커플 연결 | `COUPLE_CONNECTED`, `COUPLE_DISCONNECTED`, `PARTNER_DELETED` | |
+| 설정 토글 | 알림 종류 | 문구 예 | deeplink |
+|---|---|---|---|
+| 데이트 `date` | `DATE_STARTED` | 자기가 데이트 기록을 시작했어요 | `alcong://dates/active` |
+| 데이트 `date` | `DATE_SUMMARY_READY` | 오늘 데이트 기록이 정리됐어요 | `alcong://dates/{dateId}` |
+| 수첩 `journal` | `JOURNAL_UPDATED` | 자기가 수첩에 한마디 남겼어요 | `alcong://journal/{dateId}` |
+| 채팅 `chat` | `CHAT_MESSAGE` | 자기: 오늘 뭐해? | `alcong://chat` |
+| 기념일 `anniversary` | `ANNIVERSARY` | 오늘은 100일이에요 | `alcong://home` |
+| 커플 연결 `coupleEvents` | `COUPLE_CONNECTED`, `COUPLE_DISCONNECTED`, `PARTNER_DELETED` | | `alcong://home`, `alcong://onboarding` |
 
-- 오늘의 주제 알림 시간: 사용자 설정(기본 09:00).
-- 알림 목록: 최신순, 읽음 처리, 누르면 이동할 `deeplink` 포함.
-- 푸시 문구의 상대 이름은 **받는 사람이 정한 애칭**으로 치환.
-- 푸시 실패(무효 토큰)는 토큰 비활성 처리.
+- 푸시 `data`: `type`, `deeplink` + 종류별 ID(`dateId` 등). 모든 값은 문자열.
+- 알림 목록: 최신순, 읽음 처리.
+- 푸시 문구의 상대 이름은 **받는 사람이 정한 애칭**.
+- 무효 토큰은 비활성 처리.
 
-### 4.14 커플 연결 해제
-- 확인 후 해제. 해제하면 둘 다 펫·그림·채팅을 볼 수 없다(Figma 문구).
-- 데이터는 **30일 보관 후 삭제**(설정값). 같은 두 사람이 30일 안에 다시 연결하면 복구(선택 기능, 우선 보관만 구현).
-- 상대에게 알림 `COUPLE_DISCONNECTED`. 둘 다 온보딩 `NEED_COUPLE` 로.
+### 4.17 커플 연결 해제
+- 해제하면 둘 다 데이트 기록·수첩·채팅을 볼 수 없다.
+- 데이터는 **30일 보관 후 삭제**(설정값). 데이트·위치·사진·수첩과 파일 모두 삭제.
+- 상대에게 `COUPLE_DISCONNECTED`. 둘 다 `NEED_COUPLE` 로.
 
-### 4.15 개인정보 / 보안
-- 모든 커플 리소스 접근은 **"요청자가 이 커플의 구성원인가"** 를 가드에서 검사(`CoupleMemberGuard`). 다른 커플 데이터 접근 = 404.
-- 파일 키는 추측 불가능한 UUID 경로(`couples/{coupleId}/drawings/{uuid}.png`). 버킷은 비공개, presigned URL 만 사용.
-- 레이트 리밋: 로그인, 초대 코드 입력, 채팅 전송, 소켓 이벤트.
-- 로그에 토큰·메시지 본문·이미지 URL 남기지 않기.
-- 생년월일은 현재 수집하지 않는다.
+### 4.18 개인정보 / 보안
+- 모든 커플 리소스는 `CoupleMemberGuard` 를 거친다. 다른 커플 데이터 = **404**.
+- 파일 키는 추측 불가능한 UUID 경로(`couples/{coupleId}/date-photos/{uuid}.jpg`). 버킷 비공개, presigned URL 만.
+- **위치 데이터**:
+  - 원본 위치 포인트는 데이트 종료 **30일 후** 삭제(설정값). 지도는 단순화한 경로로 계속 보여 준다.
+  - 좌표·사진 URL·토큰·메시지 본문은 로그에 남기지 않는다.
+  - 내려주는 이미지는 EXIF 를 제거한 썸네일·표시용뿐.
+- 레이트 리밋: 로그인, 초대 코드 입력, 채팅 전송, 위치 업로드, 사진 등록, 소켓 이벤트.
+- 위치정보법: 위치기반서비스사업 신고, 위치정보 이용약관 동의는 서비스 운영 측(앱·웹·운영) 과제. 서버는 동의 시각 저장이 필요해지면 추가한다.
 
-## 5. 데이터 모델 (Prisma 초안)
+## 5. 데이터 모델 (Prisma)
 
-> 필드명·관계는 구현 중 다듬어도 되지만, 규칙(유니크 제약, 멱등성)은 유지할 것.
+> 인증·커플·업로드·채팅·기분·알림 모델은 개편 전과 같다(`prisma/schema.prisma`). 아래는 바뀌거나 새로 생긴 부분.
 
 ```prisma
-enum AuthProvider { KAKAO APPLE GOOGLE }
-enum Platform { IOS ANDROID }
-enum PetSpecies { ALKONG DALKONG KONGKONG }
-enum PetStage { EGG BABY ADULT }
-enum DrawingKind { FREE TOPIC LOCKSCREEN CHAT }
-enum TopicType { SOLO HALF_SPLIT }
-enum MessageType { TEXT PHOTO DRAWING STICKER }
-enum Mood { GOOD FLUTTER CALM TIRED SAD ANGRY }
-enum CoupleStatus { ACTIVE DISCONNECTED }
-
-model User {
-  id               String   @id @default(uuid())
-  name             String              // 프로필 이름
-  profileImageKey  String?
-  timezone         String   @default("Asia/Seoul")
-  topicAlarmTime   String   @default("09:00") // HH:mm, 사용자 시간대
-  createdAt        DateTime @default(now())
-  deletedAt        DateTime?
-  identities       AuthIdentity[]
-  devices          Device[]
-  refreshTokens    RefreshToken[]
-  notificationPref NotificationPref?
-  memberships      CoupleMember[]
-}
-
-model AuthIdentity {
-  id             String       @id @default(uuid())
-  userId         String
-  provider       AuthProvider
-  providerUserId String
-  email          String?
-  user           User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  @@unique([provider, providerUserId])
-}
-
-model RefreshToken {
-  id         String   @id @default(uuid())
-  userId     String
-  deviceId   String?
-  tokenHash  String   @unique
-  expiresAt  DateTime
-  revokedAt  DateTime?
-  replacedBy String?
-  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
-
-model Device {
-  id              String   @id @default(uuid())
-  userId          String
-  platform        Platform
-  pushToken       String?  // FCM
-  widgetPushToken String?  // iOS 위젯 전용 APNs 토큰(선택)
-  screenWidth     Int?     // 잠금화면 미리보기용
-  screenHeight    Int?
-  osVersion       String?
-  appVersion      String?
-  active          Boolean  @default(true)
-  lastSeenAt      DateTime @default(now())
-  user            User @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
+enum DateStatus { ACTIVE ENDED }
+enum SummaryStatus { PENDING READY FAILED }
+enum PhotoLocationSource { EXIF ROUTE NONE }
+enum ImageStatus { PENDING READY FAILED }
+enum JournalAttachmentKind { DRAWING STICKER }
+enum UploadPurpose { DRAWING PHOTO PROFILE COUPLE_PHOTO DATE_PHOTO }
 
 model NotificationPref {
-  userId          String  @id
-  drawing         Boolean @default(true)
-  chat            Boolean @default(true)
-  topic           Boolean @default(true)
-  partnerDrawing  Boolean @default(true)
-  pet             Boolean @default(true)
-  anniversary     Boolean @default(true)
-  coupleEvents    Boolean @default(true)
-  user            User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       String  @id
+  chat         Boolean @default(true)
+  date         Boolean @default(true)
+  journal      Boolean @default(true)
+  anniversary  Boolean @default(true)
+  coupleEvents Boolean @default(true)
 }
 
-model InviteCode {
-  code       String   @id      // 6자리
-  creatorId  String
-  expiresAt  DateTime
-  usedAt     DateTime?
-  createdAt  DateTime @default(now())
+model DateSession {
+  id            String        @id @default(uuid())
+  coupleId      String
+  startedById   String
+  endedById     String?
+  status        DateStatus    @default(ACTIVE)
+  startedAt     DateTime
+  endedAt       DateTime?
+  localDate     DateTime      @db.Date        // 시작 시각의 커플 시간대 날짜
+  summaryStatus SummaryStatus @default(PENDING)
+  distanceM     Int?
+  durationSec   Int?
+  movingSec     Int?
+  route         Json?                         // [[lat, lng], ...] 단순화한 경로
+  rawPurgedAt   DateTime?                     // 원본 포인트 삭제 시각
+  // 커플당 ACTIVE 1개: 부분 유니크 인덱스(raw SQL)
+  @@index([coupleId, localDate])
 }
 
-model Couple {
-  id             String       @id @default(uuid())
-  status         CoupleStatus @default(ACTIVE)
-  startedAt      DateTime?    @db.Date
-  timezone       String       @default("Asia/Seoul")
-  photoKey       String?      // 홈 "우리 사진"
-  streak         Int          @default(0)
-  lastStreakDate DateTime?    @db.Date
-  disconnectedAt DateTime?
-  purgeAfter     DateTime?
-  createdAt      DateTime     @default(now())
-  members        CoupleMember[]
-  pet            Pet?
-}
-
-model CoupleMember {
-  coupleId          String
-  userId            String
-  nicknameForPartner String?  // 최대 10자
-  lastReadMessageId String?
-  joinedAt          DateTime @default(now())
-  couple            Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
-  user              User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  @@id([coupleId, userId])
-  // 한 사용자는 ACTIVE 커플 1개만: 서비스 로직 + 부분 유니크 인덱스(raw SQL 마이그레이션)
-}
-
-model Pet {
-  id            String     @id @default(uuid())
-  coupleId      String     @unique
-  species       PetSpecies?          // 부화 전 null
-  stage         PetStage   @default(EGG)
-  name          String?              // 최대 8자
-  level         Int        @default(1)
-  exp           Int        @default(0)
-  hunger        Int        @default(20)
-  affection     Int        @default(50)
-  statsUpdatedAt DateTime  @default(now())
-  hatchedAt     DateTime?
-  couple        Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
-}
-
-model PetDailyAction {        // 하루 행동 제한
-  coupleId  String
-  localDate DateTime @db.Date
-  feeds     Int @default(0)   // 최대 3
-  pets      Int @default(0)   // 최대 5
-  xpEarned  Int @default(0)   // 하루 상한 150
-  chatXpCount Int @default(0) // 최대 5
-  @@id([coupleId, localDate])
-}
-
-model XpEvent {               // 경험치 지급 기록(멱등)
-  id        String   @id @default(uuid())
-  coupleId  String
-  kind      String   // TOPIC_BOTH, STREAK_BONUS, DRAWING_SENT, CHAT, FEED, PET, BOTH_ACTIVE
-  refId     String?  // 관련 리소스 ID
-  localDate DateTime @db.Date
-  amount    Int
-  createdAt DateTime @default(now())
-  @@unique([coupleId, kind, refId, localDate])
-}
-
-model RoomItem {              // 펫 방 꾸미기 카탈로그
-  id           String @id     // e.g. ROUND_RUG, MUSHROOM_LAMP, SMALL_SOFA
-  name         String
-  unlockLevel  Int    @default(1)
-}
-
-model CoupleRoomItem {
-  coupleId  String
-  itemId    String
-  placed    Boolean @default(false)
-  @@id([coupleId, itemId])
-}
-
-model Drawing {
-  id          String      @id @default(uuid())
-  coupleId    String
-  authorId    String
-  kind        DrawingKind
-  imageKey    String      // 컬러 PNG
-  monoKey     String?     // 잠금화면용 흰색 단색 PNG
-  strokesKey  String?     // 스트로크 JSON (S3)
-  width       Int?
-  height      Int?
-  topicEntryId String?    @unique
-  createdAt   DateTime    @default(now())
-  @@index([coupleId, kind, createdAt])
-}
-
-model Topic {                 // 주제 풀
-  id      String    @id @default(uuid())
-  title   String    // "내 책상 위", "바다", "미래의 우리 집"
-  type    TopicType @default(SOLO)
-  active  Boolean   @default(true)
-}
-
-model CoupleTopic {           // 커플의 하루 주제
-  id          String   @id @default(uuid())
-  coupleId    String
-  topicId     String
-  localDate   DateTime @db.Date
-  deadlineAt  DateTime
-  revealedAt  DateTime?
-  @@unique([coupleId, localDate])
-  @@unique([coupleId, topicId])  // 재출제 방지(풀 소진 시 정책에 따라 완화)
-}
-
-model TopicEntry {            // 각자의 제출
+model DateLocation {
   id            String   @id @default(uuid())
-  coupleTopicId String
+  sessionId     String
   userId        String
-  drawingId     String   @unique
-  submittedAt   DateTime @default(now())
-  @@unique([coupleTopicId, userId])  // 제출 1회, 수정 불가
+  clientPointId String   @unique
+  lat           Float
+  lng           Float
+  accuracy      Float
+  speed         Float?
+  recordedAt    DateTime
+  @@index([sessionId, userId, recordedAt])
 }
 
-model CanvasSession {
-  id        String   @id @default(uuid())
-  coupleId  String
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  strokes   CanvasStroke[]
+model DateStay {
+  id            String   @id @default(uuid())
+  sessionId     String
+  seq           Int                          // 시간순 번호
+  lat           Float
+  lng           Float
+  arrivedAt     DateTime
+  leftAt        DateTime
+  durationSec   Int
+  placeName     String?
+  address       String?
+  nameEdited    Boolean  @default(false)     // 사용자가 직접 바꾼 이름
+  @@unique([sessionId, seq])
 }
 
-model CanvasStroke {
-  id        String   @id // 클라이언트 생성 UUID(멱등)
-  sessionId String
-  authorId  String
-  data      Json     // { color, width, points: [[x,y,t],...] }
-  undone    Boolean  @default(false)
-  createdAt DateTime @default(now())
-  session   CanvasSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+model DatePhoto {
+  id             String              @id @default(uuid())
+  sessionId      String
+  coupleId       String
+  uploaderId     String
+  clientAssetId  String
+  originalKey    String
+  thumbKey       String?
+  displayKey     String?
+  imageStatus    ImageStatus         @default(PENDING)
+  takenAt        DateTime
+  lat            Float?
+  lng            Float?
+  locationSource PhotoLocationSource
+  width          Int?
+  height         Int?
+  @@unique([uploaderId, clientAssetId])
+  @@index([sessionId, takenAt])
 }
 
-model Message {
-  id              String      @id @default(uuid())
-  coupleId        String
-  senderId        String
-  clientMessageId String
-  type            MessageType
-  text            String?
-  photoKey        String?
-  drawingId       String?
-  sticker         String?
-  createdAt       DateTime    @default(now())
-  @@unique([senderId, clientMessageId])
-  @@index([coupleId, createdAt])
+model JournalEntry {
+  id           String   @id @default(uuid())
+  coupleId     String
+  sessionId    String   @unique
+  localDate    DateTime @db.Date             // 데이트 날짜(월 조회용)
+  title        String?
+  coverPhotoId String?
+  photoOrder   String[]                      // 사진 배치(사진 ID 순서)
+  version      Int      @default(1)
+  @@index([coupleId, localDate])
 }
 
-model MoodEntry {
+model JournalNote {
+  entryId   String
   userId    String
-  localDate DateTime @db.Date
-  mood      Mood
-  updatedAt DateTime @updatedAt
-  @@id([userId, localDate])
+  text      String
+  updatedAt DateTime
+  @@id([entryId, userId])
 }
 
-model Notification {
-  id        String   @id @default(uuid())
-  userId    String
-  type      String
-  title     String
-  body      String
-  deeplink  String?
-  readAt    DateTime?
-  createdAt DateTime @default(now())
-  @@index([userId, createdAt])
+model JournalAttachment {
+  id          String                @id @default(uuid())
+  entryId     String
+  createdById String
+  kind        JournalAttachmentKind
+  imageKey    String?
+  sticker     String?
+  x           Float
+  y           Float
+  rotation    Float   @default(0)
+  scale       Float   @default(1)
+  z           Int     @default(0)
 }
 ```
+
+- 제거: `Drawing`, `Pet`, `PetDailyAction`, `XpEvent`, `RoomItem`, `CoupleRoomItem`, `Topic`, `CoupleTopic`, `TopicEntry`, `CanvasSession`, `CanvasStroke`, `Couple.streak/lastStreakDate`, `User.topicAlarmTime`, `Message.drawingId`.
 
 ## 6. REST API
 
 공통
 - 기본 경로 `/v1`. 인증은 `Authorization: Bearer <accessToken>`.
-- 에러 형식: `{ "error": { "code": "CODE_EXPIRED", "message": "...", "details": {...} } }`. 에러 코드는 enum 으로 관리.
-- 목록은 커서 페이지네이션: `?cursor=<id>&limit=20` → `{ items, nextCursor }`.
-- 시간은 ISO 8601(UTC), 날짜(local date)는 `YYYY-MM-DD`.
+- 에러 형식: `{ "error": { "code": "...", "message": "...", "details": {...} } }`.
+- 목록은 커서 페이지네이션: `?cursor=&limit=20` → `{ items, nextCursor }`.
+- 시간은 ISO 8601(UTC), 날짜(local date)는 `YYYY-MM-DD`, 월은 `YYYY-MM`.
 
-### Auth
+### Auth / Me (개편 전과 같음)
 | Method | Path | 설명 |
 |---|---|---|
-| POST | `/auth/login` | `{ provider, token, device: {platform, pushToken?, screenWidth?, screenHeight?, osVersion?, appVersion?} }` → 토큰 + user + onboardingState |
-| POST | `/auth/refresh` | `{ refreshToken }` → 새 토큰 쌍(회전) |
-| POST | `/auth/logout` | 현재 기기 refresh 폐기 |
-| DELETE | `/me` | 회원 탈퇴 |
-
-### Me / Device / Settings
-| Method | Path | 설명 |
-|---|---|---|
-| GET | `/me` | 프로필 + onboardingState + 커플 요약 |
-| PATCH | `/me` | `name`, `profileImageKey`, `timezone`, `topicAlarmTime` |
-| PUT | `/me/devices/current` | 푸시 토큰·화면 크기 갱신 |
-| GET/PATCH | `/me/notification-prefs` | 알림 토글 |
+| POST | `/auth/login` | 소셜 로그인 |
+| POST | `/auth/refresh` | 토큰 회전 |
+| POST | `/auth/logout` | 현재 기기 로그아웃 |
+| GET/PATCH | `/me` | 프로필 (`name`, `profileImageKey`, `timezone`) |
+| DELETE | `/me` | 탈퇴 |
+| PUT | `/me/devices/current` | 푸시 토큰 등 갱신 |
+| GET/PATCH | `/me/notification-prefs` | `chat`, `date`, `journal`, `anniversary`, `coupleEvents` |
 
 ### Couple
 | Method | Path | 설명 |
 |---|---|---|
-| POST | `/couple/invite-codes` | 내 코드 생성(기존 코드 무효) → `{ code, expiresAt }` |
+| POST | `/couple/invite-codes` | 코드 생성 |
 | GET | `/couple/invite-codes/current` | 내 활성 코드 |
-| POST | `/couple/join` | `{ code }` → 연결. 실패 시 남은 시도 수 |
-| GET | `/couple` | 커플 정보: 상대(애칭 반영), startedAt, D+N, 다음 기념일, 사진, streak |
+| POST | `/couple/join` | 연결 |
+| GET | `/couple` | 커플 정보: 상대(애칭 반영), startedAt, D+N, 다음 기념일, 사진 |
 | PATCH | `/couple` | `startedAt`, `photoKey` |
 | PATCH | `/couple/me` | `nicknameForPartner` |
-| GET | `/couple/partner-device` | 상대 플랫폼·화면 크기(잠금화면 미리보기용) |
 | DELETE | `/couple` | 연결 해제 |
 
 ### Home
 | Method | Path | 설명 |
 |---|---|---|
-| GET | `/home` | 홈 화면 한 번에: 날짜, 이름들, D+N, streak, 오늘의 주제 요약/남은 시간, 펫 요약+오늘 행동 횟수, 오늘 기분(나/상대), 상대 최신 그림, 다음 기념일, 우리 사진, 최근 채팅 1개 |
+| GET | `/home` | 날짜, 이름들, D+N, 다음 기념일, 우리 사진, 오늘 기분(나/상대), 진행 중 데이트, 이번 달 데이트 수, 최근 데이트 3개, 최근 채팅 |
 
-### Pet
+### Uploads
 | Method | Path | 설명 |
 |---|---|---|
-| GET | `/pet` | 펫 상태(lazy 계산), 오늘 행동 횟수, 오늘 획득 XP/150, 다음 단계 조건 |
-| POST | `/pet/hatch` | 부화 → species 결정. 둘에게 `pet:updated` |
-| PATCH | `/pet` | `{ name }` |
-| POST | `/pet/feed` | 하루 3회 |
-| POST | `/pet/pet` | 쓰다듬기, 하루 5회 |
-| GET | `/pet/room` | 방 아이템 보유/배치 + 액자에 걸 그림(최근 둘 다 완료 주제) |
-| PATCH | `/pet/room/items/:itemId` | `{ placed: boolean }` |
-| GET | `/pet/xp-rules` | 경험치 규칙 표(설정값을 그대로 내려줌) |
+| POST | `/uploads/presign` | `{ purpose, contentType }` → `{ key, uploadUrl, expiresAt }` |
 
-### Daily Topic
+### Dates
 | Method | Path | 설명 |
 |---|---|---|
-| GET | `/topics/today` | 주제, deadlineAt, 상태, 내 그림, 상대 제출 여부, (BOTH면) 상대 그림 |
-| POST | `/topics/today/entries` | `{ drawing: { imageKey, strokesKey } }` 제출(1회). 둘 다면 공개 처리 |
-| GET | `/topics/week` | 이번 주 요일별 완료 상태(오늘의 주제 화면 상단 요일 표시) |
-| GET | `/topics/history?month=YYYY-MM` | 날짜별 상태 |
-| GET | `/topics/history/:localDate` | 날짜 상세(주제 + 두 그림) |
+| POST | `/dates` | 데이트 시작(진행 중이면 그 데이트 반환). 새로 만들면 201, 기존이면 200 |
+| GET | `/dates/active` | 진행 중 데이트 또는 `null` |
+| POST | `/dates/:id/end` | 종료 |
+| GET | `/dates?month=&cursor=&limit=` | 목록 |
+| GET | `/dates/:id` | 상세(요약·경로·머문 곳·사진·타임라인) |
+| DELETE | `/dates/:id` | 삭제 |
+| POST | `/dates/:id/locations` | `{ points: [...] }` → `{ accepted, duplicated, rejected }` |
+| PATCH | `/dates/:id/stays/:stayId` | `{ placeName }` |
+| POST | `/dates/:id/photos` | 사진 등록 |
+| DELETE | `/dates/:id/photos/:photoId` | 사진 삭제(올린 사람만) |
 
-### Drawings / Uploads
+### Journal
 | Method | Path | 설명 |
 |---|---|---|
-| POST | `/uploads/presign` | `{ purpose: DRAWING|DRAWING_MONO|STROKES|PHOTO|PROFILE|COUPLE_PHOTO, contentType }` → `{ key, uploadUrl, expiresAt }` |
-| POST | `/drawings` | `{ kind: FREE|LOCKSCREEN, imageKey, monoKey?, strokesKey?, width, height }` → 상대 푸시·이벤트, XP |
-| GET | `/drawings?from=partner|me&kind=FREE` | 그림 기록(커서) |
-| GET | `/drawings/:id` | 상세(presigned URL) |
+| GET | `/journal?month=YYYY-MM` | 월간 수첩(요약 + 페이지 목록) |
+| GET | `/journal/stickers` | 스티커 코드 목록 |
+| GET | `/journal/:dateId` | 페이지 상세 |
+| PATCH | `/journal/:dateId` | `{ version, title?, coverPhotoId?, photoOrder? }` |
+| PUT | `/journal/:dateId/note` | `{ text }` 내 한마디 |
+| POST | `/journal/:dateId/attachments` | 손그림·스티커 추가 |
+| PATCH | `/journal/:dateId/attachments/:attachmentId` | 배치 변경 |
+| DELETE | `/journal/:dateId/attachments/:attachmentId` | 삭제 |
 
-### Canvas (같이 그리기)
+### Chat / Mood / Notifications / Widgets
 | Method | Path | 설명 |
 |---|---|---|
-| POST | `/canvas/session` | 활성 세션 가져오기 또는 생성 |
-| POST | `/canvas/session/send` | `{ imageKey, strokesKey }` → FREE 그림 생성, 세션 종료 |
-
-### Chat
-| Method | Path | 설명 |
-|---|---|---|
-| GET | `/chat/messages?cursor=&limit=` | 과거 메시지 |
-| POST | `/chat/messages` | `{ clientMessageId, type, text?, photoKey?, drawingId?, sticker? }` (소켓과 동일 로직) |
-| POST | `/chat/read` | `{ lastReadMessageId }` |
-
-### Mood
-| Method | Path | 설명 |
-|---|---|---|
-| PUT | `/moods/today` | `{ mood }` |
-
-### Notifications
-| Method | Path | 설명 |
-|---|---|---|
-| GET | `/notifications?cursor=` | 알림 목록 |
-| POST | `/notifications/read` | `{ ids? }` 없으면 전체 읽음 |
-
-### Widgets
-| Method | Path | 설명 |
-|---|---|---|
-| GET | `/widgets/snapshot` | §4.10 내용 한 번에. 캐시 헤더 짧게 |
-
-### Admin (내부용, 선택)
-- 주제 풀 CRUD, 방 아이템 카탈로그 CRUD. 별도 관리자 키로 보호.
+| GET | `/chat/messages` | 과거 메시지 |
+| POST | `/chat/messages` | `{ clientMessageId, type, text?, photoKey?, sticker? }` |
+| POST | `/chat/read` | 읽음 |
+| PUT | `/moods/today` | 오늘 기분 |
+| GET | `/notifications` | 알림 목록 |
+| POST | `/notifications/read` | 읽음 |
+| GET | `/widgets/snapshot` | §4.13 |
 
 ## 7. 실시간 (Socket.IO)
 
-- 네임스페이스 `/rt`. 연결 시 `auth.token` 으로 access token 검증. 실패하면 연결 거부.
-- 연결되면 서버가 자동으로 `couple:{coupleId}` 방에 넣는다. 캔버스는 `couple:{coupleId}:canvas` 에 `canvas:join` 으로 입장.
-- Redis adapter 로 다중 인스턴스 지원.
-- 모든 클라이언트 → 서버 이벤트는 ack 콜백으로 `{ ok, error? }` 응답.
+- 네임스페이스 `/rt`. 연결 시 `auth.token` 으로 access token 검증.
+- 연결되면 `user:{userId}`, `couple:{coupleId}` 방에 자동 입장. Redis adapter 로 다중 인스턴스 지원.
+- 클라이언트 → 서버 이벤트는 ack 콜백 `{ ok, error? }`.
 
 | 방향 | 이벤트 | payload | 비고 |
 |---|---|---|---|
-| S→C | `couple:connected` | couple 요약 | 초대 코드 만든 사람의 대기 화면 해제 |
-| S→C | `couple:updated` | 변경 필드 | 사귄 날짜, 사진 등 |
-| S→C | `couple:disconnected` | | |
-| S→C | `presence:update` | `{ userId, online, inCanvas, inTopicCanvas }` | "접속 중", "그리는 중…" |
-| C→S | `presence:topic_canvas` | `{ inCanvas: boolean }` | 상대에게 그리는 중 표시 + (10분 1회) 푸시 |
-| S→C | `pet:updated` | 펫 상태 | 부화, 이름, 밥, 쓰다듬기, 레벨업 |
-| S→C | `xp:gained` | `{ kind, amount, todayTotal }` | |
-| S→C | `topic:partner_submitted` | `{ submittedAt }` | **그림 데이터 절대 포함 금지** |
-| S→C | `topic:revealed` | 두 그림 | |
-| S→C | `drawing:received` | 그림 메타 | |
+| S→C | `couple:connected` / `couple:updated` / `couple:disconnected` | | |
+| S→C | `presence:update` | `{ userId, online }` | |
 | S→C | `mood:updated` | `{ userId, mood }` | |
-| C→S | `chat:send` | 메시지 | 멱등(clientMessageId) |
-| S→C | `chat:message` | 메시지 | 둘 다에게 |
-| C→S | `chat:read` | `{ lastReadMessageId }` | |
-| S→C | `chat:read` | `{ userId, lastReadMessageId }` | |
-| C→S | `chat:typing` | | 선택 |
-| C→S | `canvas:join` / `canvas:leave` | | |
-| S→C | `canvas:snapshot` | 저장된 스트로크 전체 | 입장 시 |
-| C→S | `canvas:points` | `{ strokeId, points:[[x,y,t]...], color, width }` | **중계만**, 레이트 리밋 |
-| S→C | `canvas:points` | 동일 | 상대에게 |
-| C→S | `canvas:stroke_end` | 완성 스트로크 | 저장 후 상대에게 |
-| C→S | `canvas:undo` | `{ strokeId }` | 내 스트로크만 |
-| C→S | `canvas:clear` | | |
-| C→S | `canvas:cursor` | `{ x, y }` | 중계만, 저장 안 함 |
+| S→C | `date:started` | 데이트 요약 | 상대에게 |
+| S→C | `date:ended` | 데이트 요약 | 둘 다 |
+| S→C | `date:summary_ready` | `{ dateId }` | 둘 다 |
+| S→C | `date:photos_added` | `{ dateId, photoIds }` | 상대에게 |
+| S→C | `date:deleted` | `{ dateId }` | 상대에게 |
+| S→C | `journal:updated` | `{ dateId, userId, part }` | 상대에게. part: `page`, `note`, `attachments` |
+| C→S | `chat:send` / `chat:read` / `chat:typing` | | 개편 전과 같음 |
+| S→C | `chat:message` / `chat:read` | | |
 
 ## 8. 예약 작업 (BullMQ)
 
 | 작업 | 시점 | 내용 |
 |---|---|---|
-| 주제 배정 | 커플 시간대 매일 00:00 | `CoupleTopic` 생성, 전날 마감 처리(EXPIRED 상태 확정, 연속 기록 끊김 판정) |
-| 주제 알림 | 사용자별 `topicAlarmTime` | `TOPIC_ARRIVED` 푸시 |
-| 마감 임박 알림 | 마감 2시간 전 | 미제출자에게 `TOPIC_DEADLINE_SOON` |
+| 데이트 요약 | 데이트 종료 직후 | 거리·경로·머문 곳·장소 이름 계산, 알림 |
+| 사진 이미지 | 사진 등록 직후 | 썸네일·표시용 이미지 생성(EXIF 제거) |
+| 오래된 데이트 자동 종료 | 10분마다 | 최대 진행 시간 넘긴 ACTIVE 데이트 종료 |
+| 원본 위치 정리 | 매일 | 종료 30일 지난 데이트의 원본 포인트 삭제 |
 | 기념일 알림 | 기념일 당일 09:00(커플 시간대) | `ANNIVERSARY` |
-| 펫 배고픔 확인 | 1시간마다 | 배고픔 70% 이상 & 오늘 미발송이면 `PET_HUNGRY` |
 | 해제 커플 정리 | 매일 | `purgeAfter` 지난 커플 데이터와 파일 삭제 |
 | 초대 코드 정리 | 매시간 | 만료 코드 삭제 |
-| 고아 업로드 정리 | 매일 | DB에 연결 안 된 S3 객체 삭제 |
+| 고아 업로드 정리 | 매일 | 리소스에 연결 안 된 업로드 파일 삭제 |
+| 알림 정리 | 매일 | 90일 지난 알림 삭제 |
 
-- 작업은 **멱등**해야 한다(재시도·중복 실행 안전). 예: 주제 배정은 `(coupleId, localDate)` 유니크로 보호.
-- 시간대 처리: `date-fns-tz` 또는 `Luxon`. 서버 시간대에 의존하지 말 것.
+- 작업은 **멱등**해야 한다(재시도·중복 실행 안전).
 
-## 9. 환경 변수 (예시)
+## 9. 환경 변수
 
 ```
-NODE_ENV, PORT
-DATABASE_URL
-REDIS_URL
+NODE_ENV, PORT, LOG_LEVEL
+DATABASE_URL, REDIS_URL
 JWT_ACCESS_SECRET, JWT_ACCESS_TTL=15m
 JWT_REFRESH_SECRET, JWT_REFRESH_TTL=30d
 KAKAO_APP_ID
+KAKAO_REST_API_KEY            # 역지오코딩(선택, 없으면 장소 이름 없음)
 APPLE_BUNDLE_ID, APPLE_TEAM_ID
-GOOGLE_CLIENT_IDS (쉼표 구분: iOS/Android/Web)
-S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY
+GOOGLE_CLIENT_IDS
+S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY, S3_FORCE_PATH_STYLE
 FIREBASE_SERVICE_ACCOUNT_JSON
-APNS_KEY_ID, APNS_TEAM_ID, APNS_PRIVATE_KEY (선택)
-ADMIN_API_KEY
-PET_SPECIES_STRATEGY=MET_DATE
+TRUST_PROXY_HOPS, SWAGGER_ENABLED, JOBS_ENABLED
 ```
 
 ## 10. 개발 단계 (마일스톤)
 
-각 단계는 **e2e 테스트가 통과해야 완료**.
+M0~M8(개편 전)은 완료. 개편 작업은 아래 순서로 진행하고 각 단계는 **e2e 테스트가 통과해야 완료**.
 
-1. **M0 기반**: 프로젝트 생성, Docker Compose(postgres/redis/minio), Prisma, config 검증, 로깅, 에러 형식, Swagger, health check, CI(lint+test).
-2. **M1 인증**: 소셜 로그인 3종(검증 로직은 어댑터로 분리, 테스트에선 가짜 어댑터), JWT/Refresh 회전, 기기 등록, `/me`, 탈퇴.
-3. **M2 커플**: 초대 코드 생성/입력(실패 제한, 경쟁 조건), 소켓 연결 + `couple:connected`, 커플 정보/애칭/D+N/기념일, 연결 해제.
-4. **M3 업로드 & 그림**: presign, `/drawings`, 그림 기록, 상대 푸시(PushService 추상화 + 가짜 구현), `/home` 1차.
-5. **M4 펫 & 경험치**: 알/부화/종 전략/이름, lazy 상태 계산, 밥·쓰다듬기 제한, XP 엔진(상한·멱등), 레벨·단계, 방 꾸미기.
-6. **M5 오늘의 주제**: 배정 작업, 제출, **동시 공개 보안 테스트**, 상태 머신, 연속 기록, 기록 달력, 관련 알림 작업.
-7. **M6 실시간**: 같이 그리기(중계/저장/스냅샷/undo/clear/cursor), presence, 채팅(소켓+REST 멱등, 읽음), 기분.
-8. **M7 알림 & 위젯**: 앱 내 알림 목록, 설정 토글 반영, 애칭 치환, `/widgets/snapshot`, 잠금화면 손글씨(`LOCKSCREEN` + mono), 상대 기기 정보.
-9. **M8 운영 준비**: 정리 작업들, 레이트 리밋, 보안 점검, 부하 테스트(소켓), 배포 문서.
+- **M9 정리**: 빠지는 기능 제거, 알림 종류·설정 정리, 채팅 `DRAWING` 을 이미지 키 방식으로.
+- **M10 데이트 세션 & 경로**: 시작·종료·자동 종료, 위치 배치 업로드(멱등).
+- **M11 요약 & 머문 곳**: 거리·경로 단순화, 머문 곳 감지, 역지오코딩 어댑터.
+- **M12 데이트 사진**: 사진 등록, 위치 추정, 썸네일·EXIF 제거.
+- **M13 조회**: 데이트 상세(지도·타임라인), 월별 목록, 삭제.
+- **M14 수첩**: 월간 수첩, 페이지 편집(낙관적 잠금), 한마디, 손그림·스티커.
+- **M15 알림 & 홈 & 위젯**: 데이트·수첩 이벤트와 푸시, `/home`, `/widgets/snapshot`.
+- **M16 운영 준비**: 위치 데이터 보관 정책, 정리 작업, 위치 업로드 부하 테스트.
 
-## 11. 정해지지 않은 것 (구현은 설정값/기본값으로 진행, 기획 확정 시 교체)
+## 11. 정해지지 않은 것 (기본값으로 진행, 기획 확정 시 교체)
 
-- 보라색 펫 이름: `달콩이` vs `밤콩` (Figma 는 밤콩). enum 은 `DALKONG` 유지, 표시명은 앱이 관리.
-- 펫 종 배정 방식 최종 결정(기본 `MET_DATE`).
-- 밥 주기/쓰다듬기/둘 다 같은 날 활동의 경험치 수치.
-- 배고픔·애정도 증감 속도.
-- 마감 후 한 명만 제출한 그림을 상대가 볼 수 있는지(기본: 볼 수 있음).
-- 연결 해제 후 데이터 보관 기간과 재연결 복구 여부(기본: 30일 보관, 복구는 미구현).
-- 방 꾸미기 아이템 목록과 해금 레벨.
-- 주제 풀 초기 데이터(최소 60개 시드 필요). 예: 내 책상 위, 바다, 미래의 우리 집, 내가 닮은 동물, 데이트 코스, 오늘 먹은 것, 비 오는 날.
+- 위젯에 보여 줄 내용(기본: §4.13).
+- 기분 기능 유지 여부(기본: 유지).
+- 대표 트랙 고르는 방법(기본: 포인트가 많은 쪽).
+- 머문 곳 반경·최소 시간, 원본 위치 보관 기간(기본: 100m, 10분, 30일).
+- 스티커 목록(기본: `src/config/journal.ts`).
+- 위치정보 이용 동의 기록을 서버에 남길지.
