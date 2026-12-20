@@ -2,6 +2,11 @@
 
 앱 팀이 바로 붙일 수 있도록 변경된 REST API·소켓 이벤트를 한 줄씩 남긴다. 최신이 위.
 
+## M16 운영 준비
+
+- `POST /v1/dates/:id/photos` 에 사용자별 분당 120회 레이트 리밋(`429 TOO_MANY_REQUESTS`).
+- 원본 위치 포인트는 데이트 종료 30일 뒤 서버가 지운다. 응답 형식 변화는 없다(경로·머문 곳은 계속 내려감). 그 뒤에 올린 사진은 경로로 위치를 추정하지 못해 `locationSource: NONE` 이 될 수 있다.
+
 ## M15 알림 & 홈 & 위젯
 
 - `GET /v1/home` 에 `activeDate`(데이트 응답 또는 null), `monthDateCount`(이번 달 데이트 수, 커플 시간대), `recentDates`(최근 끝난 데이트 최대 3개, 목록 항목 형식) 추가.
