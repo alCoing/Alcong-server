@@ -9,6 +9,7 @@ import { DatesModule } from './modules/dates/dates.module';
 import { HealthModule } from './modules/health/health.module';
 import { HomeModule } from './modules/home/home.module';
 import { JobsModule } from './modules/jobs/jobs.module';
+import { JournalModule } from './modules/journal/journal.module';
 import { MoodsModule } from './modules/moods/moods.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { WidgetsModule } from './modules/widgets/widgets.module';
@@ -33,6 +34,7 @@ import { UsersModule } from './modules/users/users.module';
     NotificationsModule,
     CouplesModule,
     DatesModule,
+    JournalModule,
     HomeModule,
     MoodsModule,
     ChatModule,
