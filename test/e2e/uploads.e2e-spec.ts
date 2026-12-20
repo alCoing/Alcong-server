@@ -30,12 +30,6 @@ describe('Uploads (e2e)', () => {
     expect(new Date(res.body.expiresAt).getTime()).toBeGreaterThan(ctx.clock.now().getTime());
   });
 
-  it('uses a -mono suffix for lockscreen mono images and json for strokes', async () => {
-    const { a } = await createCouple(ctx);
-    expect(await uploadKey(ctx, a, 'DRAWING_MONO')).toMatch(/-mono\.png$/);
-    expect(await uploadKey(ctx, a, 'STROKES')).toMatch(/\/strokes\/.+\.json$/);
-  });
-
   it('rejects content types not allowed for the purpose', async () => {
     const { a } = await createCouple(ctx);
     const res = await http()

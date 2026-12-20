@@ -32,7 +32,6 @@ describe('Couple (e2e)', () => {
       startedAt: '2026-09-05',
       dayCount: 97,
       nextAnniversary: { kind: 'DAYS', value: 100, date: '2026-12-13', daysLeft: 3 },
-      streak: 0,
       timezone: 'Asia/Seoul',
       photoKey: null,
     });
@@ -71,7 +70,7 @@ describe('Couple (e2e)', () => {
       .get('/v1/me')
       .set(...auth(b))
       .expect(200);
-    expect(me.body.onboardingState).toBe('NEED_PET');
+    expect(me.body.onboardingState).toBe('DONE');
   });
 
   it('rejects a future startedAt (couple timezone)', async () => {
@@ -128,26 +127,6 @@ describe('Couple (e2e)', () => {
       .set(...auth(a))
       .expect(200);
     expect(cleared.body.partner.displayName).toBe('지연');
-  });
-
-  it('GET /couple/partner-device returns the partner platform and screen size', async () => {
-    const a = await createUser(ctx);
-    const b = await createUser(ctx, { platform: 'ANDROID', screenWidth: 1080, screenHeight: 2400 });
-    const code = await http()
-      .post('/v1/couple/invite-codes')
-      .set(...auth(a))
-      .expect(201);
-    await http()
-      .post('/v1/couple/join')
-      .set(...auth(b))
-      .send({ code: code.body.code })
-      .expect(201);
-
-    const res = await http()
-      .get('/v1/couple/partner-device')
-      .set(...auth(a))
-      .expect(200);
-    expect(res.body).toEqual({ platform: 'ANDROID', screenWidth: 1080, screenHeight: 2400 });
   });
 
   it('returns 404 for couple resources when not coupled', async () => {

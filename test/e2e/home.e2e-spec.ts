@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { auth, createCouple, createUser, sendDrawing, uploadKey } from '../utils/factories';
+import { auth, createCouple, createUser, uploadKey } from '../utils/factories';
 import { createTestApp, resetState, TestContext } from '../utils/test-app';
 
 describe('Home (e2e)', () => {
@@ -20,7 +20,7 @@ describe('Home (e2e)', () => {
     await ctx.close();
   });
 
-  it('GET /home aggregates names, D+N, anniversary, photo and the partner’s latest drawing', async () => {
+  it('GET /home aggregates names, D+N, anniversary and photo', async () => {
     const { a, b } = await createCouple(ctx, { startedAt: '2026-09-05' });
     await http()
       .patch('/v1/couple/me')
@@ -34,11 +34,6 @@ describe('Home (e2e)', () => {
       .send({ photoKey })
       .expect(200);
 
-    await sendDrawing(ctx, b);
-    ctx.clock.advanceMinutes(1);
-    const latest = await sendDrawing(ctx, b);
-    await sendDrawing(ctx, a); // 내 그림은 "상대의 그림"에 안 나옴
-
     const res = await http()
       .get('/v1/home')
       .set(...auth(a))
@@ -48,20 +43,17 @@ describe('Home (e2e)', () => {
       me: { id: a.userId, name: '민우' },
       partner: { id: b.userId, displayName: '자기' },
       dayCount: 97,
-      streak: 0,
       nextAnniversary: { kind: 'DAYS', value: 100, daysLeft: 3 },
       couplePhotoUrl: expect.stringContaining(photoKey),
-      partnerLatestDrawing: { id: latest.id, imageUrl: expect.stringContaining(latest.imageKey) },
     });
   });
 
-  it('returns an empty partner drawing and no chat when nothing was sent', async () => {
+  it('returns no chat when nothing was sent', async () => {
     const { a } = await createCouple(ctx);
     const res = await http()
       .get('/v1/home')
       .set(...auth(a))
       .expect(200);
-    expect(res.body.partnerLatestDrawing).toBeNull();
     expect(res.body.latestChat).toBeNull();
   });
 

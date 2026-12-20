@@ -112,35 +112,14 @@ export async function createCouple(
 export async function uploadKey(
   ctx: TestContext,
   user: TestUser,
-  purpose: 'DRAWING' | 'DRAWING_MONO' | 'STROKES' | 'PHOTO' | 'PROFILE' | 'COUPLE_PHOTO',
+  purpose: 'DRAWING' | 'PHOTO' | 'PROFILE' | 'COUPLE_PHOTO',
   contentType?: string,
 ): Promise<string> {
-  const defaults: Record<string, string> = {
-    DRAWING: 'image/png',
-    DRAWING_MONO: 'image/png',
-    STROKES: 'application/json',
-  };
+  const defaults: Record<string, string> = { DRAWING: 'image/png' };
   const res = await request(ctx.app.getHttpServer())
     .post('/v1/uploads/presign')
     .set(...auth(user))
     .send({ purpose, contentType: contentType ?? defaults[purpose] ?? 'image/jpeg' })
     .expect(201);
   return res.body.key as string;
-}
-
-/** FREE 그림 보내기 */
-export async function sendDrawing(
-  ctx: TestContext,
-  user: TestUser,
-  kind: 'FREE' | 'LOCKSCREEN' = 'FREE',
-): Promise<{ id: string; imageKey: string }> {
-  const imageKey = await uploadKey(ctx, user, 'DRAWING');
-  const strokesKey = await uploadKey(ctx, user, 'STROKES');
-  const monoKey = kind === 'LOCKSCREEN' ? await uploadKey(ctx, user, 'DRAWING_MONO') : undefined;
-  const res = await request(ctx.app.getHttpServer())
-    .post('/v1/drawings')
-    .set(...auth(user))
-    .send({ kind, imageKey, strokesKey, monoKey, width: 1080, height: 1080 })
-    .expect(201);
-  return { id: res.body.id, imageKey };
 }
