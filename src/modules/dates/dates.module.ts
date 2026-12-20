@@ -32,6 +32,6 @@ import { DateSummaryService } from './summary/date-summary.service';
     PhotoImageService,
     DatesProcessor,
   ],
-  exports: [DatesService, DateSummaryService, DatePhotosService],
+  exports: [DatesService, DateSummaryService, DatePhotosService, DateRecordsService],
 })
 export class DatesModule {}
