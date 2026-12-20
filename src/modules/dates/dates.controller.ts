@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -14,6 +15,7 @@ import {
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -24,6 +26,8 @@ import { CoupleContext, CurrentCouple } from '../../common/decorators/current-co
 import { ErrorCode } from '../../common/errors/error-code';
 import { CoupleMemberGuard } from '../../common/guards/couple-member.guard';
 import { DatesService } from './dates.service';
+import { CreatePhotoDto, PhotoDto } from './dto/photo.dto';
+import { DatePhotosService } from './photos/date-photos.service';
 import { ActiveDateDto, DateDto } from './dto/date.dto';
 import { UploadLocationsDto, UploadLocationsResultDto } from './dto/location.dto';
 import { StayDto, UpdateStayDto } from './dto/stay.dto';
@@ -34,7 +38,10 @@ import { StayDto, UpdateStayDto } from './dto/stay.dto';
 @UseGuards(CoupleMemberGuard)
 @Controller('dates')
 export class DatesController {
-  constructor(private readonly dates: DatesService) {}
+  constructor(
+    private readonly dates: DatesService,
+    private readonly photos: DatePhotosService,
+  ) {}
 
   @Post()
   @ApiOperation({
@@ -113,5 +120,45 @@ export class DatesController {
     @Body() dto: UpdateStayDto,
   ): Promise<StayDto> {
     return this.dates.updateStay(couple, id, stayId, dto);
+  }
+
+  @Post(':id/photos')
+  @ApiOperation({
+    summary: '데이트 사진 등록',
+    description:
+      'presign(purpose DATE_PHOTO) 으로 올린 사진을 데이트에 등록합니다. ' +
+      '촬영 시각은 데이트 시작 30분 전 ~ 종료 30분 후. EXIF 위치가 없으면 경로로 추정합니다. ' +
+      '같은 clientAssetId 를 다시 올리면 기존 사진을 200 으로 돌려줍니다. 상대에게 date:photos_added.',
+  })
+  @ApiCreatedResponse({ type: PhotoDto, description: '새로 등록' })
+  @ApiOkResponse({ type: PhotoDto, description: '이미 등록된 사진' })
+  @ApiErrors(
+    ErrorCode.VALIDATION_FAILED,
+    ErrorCode.DATE_NOT_FOUND,
+    ErrorCode.INVALID_UPLOAD_KEY,
+    ErrorCode.PHOTO_OUT_OF_DATE_RANGE,
+  )
+  async addPhoto(
+    @CurrentCouple() couple: CoupleContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreatePhotoDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<PhotoDto> {
+    const { photo, created } = await this.photos.create(couple, id, dto);
+    res.status(created ? HttpStatus.CREATED : HttpStatus.OK);
+    return photo;
+  }
+
+  @Delete(':id/photos/:photoId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: '데이트 사진 삭제 (올린 사람만, 파일도 삭제)' })
+  @ApiNoContentResponse()
+  @ApiErrors(ErrorCode.DATE_NOT_FOUND, ErrorCode.DATE_PHOTO_NOT_FOUND, ErrorCode.FORBIDDEN)
+  removePhoto(
+    @CurrentCouple() couple: CoupleContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('photoId', ParseUUIDPipe) photoId: string,
+  ): Promise<void> {
+    return this.photos.remove(couple, id, photoId);
   }
 }

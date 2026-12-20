@@ -16,7 +16,7 @@ import { RealtimeService } from '../realtime/realtime.service';
 import { DateDto } from './dto/date.dto';
 import { UploadLocationsDto, UploadLocationsResultDto } from './dto/location.dto';
 import { StayDto, UpdateStayDto } from './dto/stay.dto';
-import { DATE_QUEUE, DateJobName, SummaryJobData } from './summary/date-summary.processor';
+import { DATE_QUEUE, DateJobData, DateJobName } from './dates.processor';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
@@ -41,7 +41,7 @@ export class DatesService {
     private readonly realtime: RealtimeService,
     private readonly notifications: NotificationsService,
     private readonly limiter: RateLimiter,
-    @InjectQueue(DATE_QUEUE) private readonly queue: Queue<SummaryJobData>,
+    @InjectQueue(DATE_QUEUE) private readonly queue: Queue<DateJobData>,
   ) {}
 
   async start(couple: CoupleContext): Promise<StartResult> {

@@ -1,34 +1,56 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { DateSummaryService } from './date-summary.service';
+import { PhotoImageService } from './photos/photo-image.service';
+import { DateSummaryService } from './summary/date-summary.service';
 
 export const DATE_QUEUE = 'dates';
 
 export enum DateJobName {
+  /** 데이트 요약 (data: dateId) */
   SUMMARY = 'summary',
+  /** 사진 썸네일·표시용 이미지 (data: photoId) */
+  PHOTO_IMAGE = 'photo-image',
 }
 
-export interface SummaryJobData {
-  dateId: string;
+export interface DateJobData {
+  dateId?: string;
+  photoId?: string;
 }
 
 @Processor(DATE_QUEUE)
-export class DateSummaryProcessor extends WorkerHost {
-  private readonly logger = new Logger(DateSummaryProcessor.name);
+export class DatesProcessor extends WorkerHost {
+  private readonly logger = new Logger(DatesProcessor.name);
 
-  constructor(private readonly summary: DateSummaryService) {
+  constructor(
+    private readonly summary: DateSummaryService,
+    private readonly images: PhotoImageService,
+  ) {
     super();
   }
 
-  async process(job: Job<SummaryJobData>): Promise<void> {
-    if ((job.name as DateJobName) !== DateJobName.SUMMARY) return;
-    try {
-      await this.summary.summarize(job.data.dateId);
-    } catch (e) {
-      const lastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
-      if (lastAttempt) await this.summary.markFailed(job.data.dateId);
-      throw e;
+  async process(job: Job<DateJobData>): Promise<void> {
+    const lastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+    const { dateId, photoId } = job.data;
+    switch (job.name as DateJobName) {
+      case DateJobName.SUMMARY:
+        if (!dateId) return;
+        try {
+          await this.summary.summarize(dateId);
+        } catch (e) {
+          if (lastAttempt) await this.summary.markFailed(dateId);
+          throw e;
+        }
+        return;
+      case DateJobName.PHOTO_IMAGE:
+        if (!photoId) return;
+        try {
+          await this.images.generate(photoId);
+        } catch (e) {
+          if (lastAttempt) await this.images.markFailed(photoId);
+          throw e;
+        }
+        return;
     }
   }
 

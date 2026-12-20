@@ -2,7 +2,7 @@ import { getQueueToken } from '@nestjs/bullmq';
 import { randomUUID } from 'node:crypto';
 import { Queue } from 'bullmq';
 import request from 'supertest';
-import { DATE_QUEUE } from '../../src/modules/dates/summary/date-summary.processor';
+import { DATE_QUEUE } from '../../src/modules/dates/dates.processor';
 import { DateSummaryService } from '../../src/modules/dates/summary/date-summary.service';
 import { GeocodingService } from '../../src/modules/geocoding/geocoding.service';
 import { auth, createCouple, renewTokens, TestCouple, TestUser } from '../utils/factories';
