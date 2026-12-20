@@ -16,21 +16,16 @@ const EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/webp': 'webp',
   'image/heic': 'heic',
-  'application/json': 'json',
 };
 
 const COUPLE_PURPOSES = new Set<UploadPurpose>([
   UploadPurpose.DRAWING,
-  UploadPurpose.DRAWING_MONO,
-  UploadPurpose.STROKES,
   UploadPurpose.PHOTO,
   UploadPurpose.COUPLE_PHOTO,
 ]);
 
 const FOLDERS: Record<UploadPurpose, string> = {
   DRAWING: 'drawings',
-  DRAWING_MONO: 'drawings',
-  STROKES: 'strokes',
   PHOTO: 'photos',
   COUPLE_PHOTO: 'couple-photo',
   PROFILE: 'profile',
@@ -48,8 +43,7 @@ export function buildUploadKey(
   owner: { userId: string; coupleId?: string },
   contentType: string,
 ): string {
-  const suffix = purpose === UploadPurpose.DRAWING_MONO ? '-mono' : '';
-  const file = `${randomUUID()}${suffix}.${EXTENSIONS[contentType]}`;
+  const file = `${randomUUID()}.${EXTENSIONS[contentType]}`;
   if (purpose === UploadPurpose.PROFILE) return `users/${owner.userId}/${FOLDERS[purpose]}/${file}`;
   return `couples/${owner.coupleId}/${FOLDERS[purpose]}/${file}`;
 }

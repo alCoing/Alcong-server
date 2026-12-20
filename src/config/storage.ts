@@ -15,8 +15,6 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/heic'];
 /** 용도별 허용 content type */
 export const UPLOAD_CONTENT_TYPES: Record<UploadPurpose, readonly string[]> = {
   DRAWING: ['image/png'],
-  DRAWING_MONO: ['image/png'],
-  STROKES: ['application/json'],
   PHOTO: IMAGE_TYPES,
   PROFILE: IMAGE_TYPES,
   COUPLE_PHOTO: IMAGE_TYPES,

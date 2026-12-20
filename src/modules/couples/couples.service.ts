@@ -12,9 +12,8 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { StorageUrls } from '../storage/storage-urls.service';
 import { UploadsService } from '../storage/uploads.service';
-import { effectiveStreak } from '../topics/topic-rules';
 import { dayCount, nextAnniversary } from './anniversary';
-import { CoupleDto, CoupleSummaryDto, PartnerDeviceDto, UpdateCoupleDto } from './dto/couple.dto';
+import { CoupleDto, CoupleSummaryDto, UpdateCoupleDto } from './dto/couple.dto';
 
 type CoupleWithMembers = Couple & { members: (CoupleMember & { user: User })[] };
 
@@ -87,19 +86,6 @@ export class CouplesService {
       data: { nicknameForPartner: nickname.trim() || null },
     });
     return this.get(couple);
-  }
-
-  async partnerDevice(couple: CoupleContext): Promise<PartnerDeviceDto> {
-    const device = await this.prisma.device.findFirst({
-      where: { userId: couple.partnerId, active: true },
-      orderBy: { lastSeenAt: 'desc' },
-    });
-    if (!device) throw new AppException(ErrorCode.NOT_FOUND);
-    return {
-      platform: device.platform,
-      screenWidth: device.screenWidth,
-      screenHeight: device.screenHeight,
-    };
   }
 
   /** 연결 해제: 둘 다 접근 불가, 데이터는 보관 기간 후 삭제. actor 의 상대에게 알림 */
@@ -185,11 +171,6 @@ export class CouplesService {
       nextAnniversary: startedAt ? nextAnniversary(startedAt, today) : null,
       photoKey: couple.photoKey,
       photoUrl: await this.urls.get(couple.photoKey),
-      streak: effectiveStreak(
-        couple.lastStreakDate ? dbToLocalDate(couple.lastStreakDate) : null,
-        couple.streak,
-        today,
-      ),
       timezone: couple.timezone,
       createdAt: couple.createdAt,
     };
