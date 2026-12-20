@@ -396,6 +396,7 @@ model JournalAttachment {
 | GET | `/journal/:dateId` | 페이지 상세 |
 | PATCH | `/journal/:dateId` | `{ version, title?, coverPhotoId?, photoOrder? }` |
 | PUT | `/journal/:dateId/note` | `{ text }` 내 한마디 |
+| DELETE | `/journal/:dateId/note` | 내 한마디 지우기 |
 | POST | `/journal/:dateId/attachments` | 손그림·스티커 추가 |
 | PATCH | `/journal/:dateId/attachments/:attachmentId` | 배치 변경 |
 | DELETE | `/journal/:dateId/attachments/:attachmentId` | 삭제 |
