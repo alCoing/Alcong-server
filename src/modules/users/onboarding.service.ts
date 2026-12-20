@@ -10,14 +10,10 @@ export class OnboardingService {
   async compute(userId: string): Promise<OnboardingState> {
     const membership = await this.prisma.coupleMember.findFirst({
       where: { userId, active: true, couple: { status: 'ACTIVE' } },
-      select: {
-        couple: { select: { startedAt: true, pet: { select: { stage: true, name: true } } } },
-      },
+      select: { couple: { select: { startedAt: true } } },
     });
     if (!membership) return OnboardingState.NEED_COUPLE;
-    const { startedAt, pet } = membership.couple;
-    if (!startedAt) return OnboardingState.NEED_COUPLE_INFO;
-    if (!pet || pet.stage === 'EGG' || !pet.name) return OnboardingState.NEED_PET;
+    if (!membership.couple.startedAt) return OnboardingState.NEED_COUPLE_INFO;
     return OnboardingState.DONE;
   }
 }

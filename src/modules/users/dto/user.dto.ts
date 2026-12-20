@@ -5,7 +5,6 @@ import { CoupleSummaryDto } from '../../couples/dto/couple.dto';
 export enum OnboardingState {
   NEED_COUPLE = 'NEED_COUPLE',
   NEED_COUPLE_INFO = 'NEED_COUPLE_INFO',
-  NEED_PET = 'NEED_PET',
   DONE = 'DONE',
 }
 
@@ -25,9 +24,6 @@ export class UserDto {
   @ApiProperty({ example: 'Asia/Seoul' })
   timezone: string;
 
-  @ApiProperty({ example: '09:00', description: '오늘의 주제 알림 시간(HH:mm, 사용자 시간대)' })
-  topicAlarmTime: string;
-
   @ApiProperty()
   createdAt: Date;
 
@@ -38,7 +34,6 @@ export class UserDto {
       profileImageKey: user.profileImageKey,
       profileImageUrl,
       timezone: user.timezone,
-      topicAlarmTime: user.topicAlarmTime,
       createdAt: user.createdAt,
     };
   }
